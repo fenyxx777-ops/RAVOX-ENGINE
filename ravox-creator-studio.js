@@ -82,6 +82,7 @@ function installCharacterFoundry(){
     actor.characterPipeline.rigType='procedural-skeletal';
     set('actorName',item.name);set('archetype',item.kind);set('hatStyle',item.hat);
     set('costumePreset',item.costume);set('bodyColor',item.body);set('accentColor',item.accent);
+    actor.illustrationSkin=null;actor.riggedNox=false;actor.characterPipeline.rigType='procedural-skeletal';
    }
    const status=doc.getElementById('ravox-foundry-status');
    if(status)status.textContent=item.name+' añadido: rig procedural, IK, vestuario y animación listos.';
