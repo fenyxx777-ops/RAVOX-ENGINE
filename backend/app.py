@@ -38,7 +38,7 @@ class StoryRequest(BaseModel):
 class ImageRequest(BaseModel):
     prompt: str = Field(min_length=10, max_length=4000)
     size: Literal["1024x1024", "1024x1536", "1536x1024"] = "1024x1536"
-    quality: Literal["low", "medium", "high"] = "high"
+    quality: Literal["low", "medium", "high"] = "high"\n    reference_image_base64: str | None = Field(default=None, max_length=18000000)
 
 class VoiceRequest(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
@@ -51,7 +51,7 @@ def health():
         "status": "ok",
         "version": APP_VERSION,
         "configured": bool(os.getenv("OPENAI_API_KEY")),
-        "features": {"story": True, "image": True, "voice": True, "lip_sync": False, "auto_rig": False},
+        "features": {"story": True, "image": True, "voice": True, "character_design": True, "scene_reference": True, "lip_sync": False, "auto_rig": False},
     }
 
 @app.post("/api/v1/storyboard")
@@ -83,9 +83,49 @@ Crea entre 3 y 6 escenas por parte, duración total coherente, progresión dram�
 @app.post("/api/v1/images")
 def generate_image(body: ImageRequest):
     try:
+        ai = client()
+        model = os.getenv("RAVOX_IMAGE_MODEL", "gpt-image-1")
+        if body.reference_image_base64:
+            raw = base64.b64decode(body.reference_image_base64, validate=True)
+            reference = BytesIO(raw)
+            reference.name = "ravox-character-reference.png"
+            result = ai.images.edit(
+                model=model,
+                image=reference,
+                prompt=body.prompt,
+                size=body.size,
+                quality=body.quality,
+                n=1,
+            )
+        else:
+            result = ai.images.generate(
+                model=model,
+                prompt=body.prompt,
+                size=body.size,
+                quality=body.quality,
+                n=1,
+            )
+        item = result.data[0]
+        if not item.b64_json:
+            raise RuntimeError("El proveedor no devolvió una imagen base64.")
+        return {"mime_type": "image/png", "image_base64": item.b64_json, "revised_prompt": getattr(item, "revised_prompt", None)}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"No se pudo generar la imagen: {str(exc)[:500]}")
+
+
+@app.post("/api/v1/characters")
+def generate_character_sheet(body: ImageRequest):
+    prompt = """Create a professional original 2D animation character reference sheet, not a poster.
+Show the same single character consistently in front, three-quarter, side and back views, plus a row of expressive face studies and a small set of hand/foot studies.
+Use clean readable separation, full-body proportions, clear silhouette, production-ready costume details and a coherent hand-inked illustrated style.
+No lettering, labels, logos, borders, watermarks, existing copyrighted characters or franchise lookalikes.
+Character brief: """ + body.prompt
+    try:
         result = client().images.generate(
             model=os.getenv("RAVOX_IMAGE_MODEL", "gpt-image-1"),
-            prompt=body.prompt,
+            prompt=prompt,
             size=body.size,
             quality=body.quality,
             n=1,
@@ -97,7 +137,7 @@ def generate_image(body: ImageRequest):
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"No se pudo generar la imagen: {str(exc)[:500]}")
+        raise HTTPException(status_code=502, detail=f"No se pudo generar la ficha del personaje: {str(exc)[:500]}")
 
 @app.post("/api/v1/voice")
 def generate_voice(body: VoiceRequest):
