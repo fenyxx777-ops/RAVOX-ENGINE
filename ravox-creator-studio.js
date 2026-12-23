@@ -1,1 +1,41 @@
-(()=>{'use strict';const frame=document.getElementById('ravoxEngine'),$=id=>document.getElementById(id),profiles=[["showman","Maestro de ceremonias"],["sailor","Marinero de puerto"],["occult","Guardián arcano"],["mushroom","Criatura hongo"],["detective","Detective noir"],["royal","Noble de cuento"],["ghost","Espectro antiguo"],["inventor","Inventor excéntrico"]],worlds=[["forest","Bosque encantado"],["street","Calle vintage"],["room","Interior clásico"],["station","Estación ferroviaria"],["night","Ciudad nocturna"],["graveyard","Cementerio gótico"],["circus","Circo antiguo"],["seaside","Costa ilustrada"],["theater","Teatro vintage"],["village","Pueblo de cuento"]];function doc(){try{return frame.contentWindow.document}catch(e){return null}}function set(d,id,v){const e=d?.getElementById(id);if(!e)return;e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}function ready(){const d=doc();if(!d||!d.getElementById('actorSel'))return false;const s=d.getElementById('scene'),c=d.getElementById('costumePreset');if(s)s.replaceChildren(...worlds.map(([v,n])=>new Option(n,v)));if(c)c.replaceChildren(...profiles.map(([v,n])=>new Option(n,v)));const p=d.querySelector('.ravox-world-library .small');if(p)p.textContent='Diez mundos ilustrados con planos de profundidad, perspectiva, iluminación, atmósfera y movimiento ambiental.';$('studioStatus').textContent='Motor conectado · 8 diseños de personaje · 10 mundos ilustrados.';return true}function wait(){if(!ready())setTimeout(wait,250)}frame.addEventListener('load',wait);wait();$('createCharacter').onclick=()=>{const d=doc();if(!d)return;d.getElementById('addActor')?.click();set(d,'costumePreset',$('characterProfile').value);d.getElementById('applyCostume')?.click();set(d,'actorName',$('characterName').value.trim()||'Personaje RAVOX');set(d,'bodyColor',$('bodyColor').value);set(d,'accentColor',$('accentColor').value);$('studioStatus').textContent='Personaje creado en la escena. Abre el taller de actores para editar pose, articulaciones, expresiones y animación.'};$('applyWorld').onclick=()=>{const d=doc();if(!d)return;set(d,'scene',$('worldProfile').value);$('studioStatus').textContent='Mundo aplicado. Ajusta iluminación, niebla, parallax, sombras y partículas desde Escena.'};$('openActorPanel').onclick=()=>doc()?.querySelector('[data-tab="left-actors"]')?.click();$('openScenePanel').onclick=()=>doc()?.querySelector('[data-tab="left-scene"]')?.click()})();
+/* RAVOX Creator Bridge — adds the full production libraries to the native editor. */
+(()=>{'use strict';
+const frame=document.getElementById('ravoxEngine');
+const scenes=[
+ ['forest','Bosque encantado · niebla y árboles'],['street','Calle antigua · fachadas y faroles'],
+ ['room','Habitación inquietante · interior vintage'],['station','Estación abandonada · hierro y andenes'],
+ ['night','Ciudad nocturna · skyline y luces'],['graveyard','Cementerio gótico · lápidas y cipreses'],
+ ['circus','Circo antiguo · carpa y guirnaldas'],['seaside','Costa ilustrada · muelle y oleaje'],
+ ['theater','Teatro clásico · escenario y telones'],['village','Pueblo de cuento · casas y tejados']
+];
+const characters=[
+ ['showman','Maestro de ceremonias · traje y chistera'],['sailor','Marinero de puerto · uniforme náutico'],
+ ['occult','Guardián arcano · manto y sello'],['mushroom','Criatura hongo · caperuza moteada'],
+ ['detective','Detective noir · abrigo y bombín'],['royal','Noble de cuento · casaca real'],
+ ['ghost','Espectro antiguo · manto etéreo'],['inventor','Inventor excéntrico · ropa de taller']
+];
+function getDoc(){try{return frame.contentDocument}catch(e){return null}}
+function dispatch(el){el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
+function populate(){
+ const d=getDoc();if(!d||!d.getElementById('actorSel'))return false;
+ const scene=d.getElementById('scene'),costume=d.getElementById('costumePreset');
+ if(!scene||!costume)return false;
+ const oldScene=scene.value||'forest',oldCostume=costume.value||'showman';
+ scene.replaceChildren(...scenes.map(([value,label])=>new Option(label,value)));
+ costume.replaceChildren(...characters.map(([value,label])=>new Option(label,value)));
+ scene.value=scenes.some(x=>x[0]===oldScene)?oldScene:'forest';
+ costume.value=characters.some(x=>x[0]===oldCostume)?oldCostume:'showman';
+ const lib=d.querySelector('.ravox-world-library');
+ if(lib){const p=lib.querySelector('.small');if(p)p.textContent='10 escenarios disponibles. Selecciona el mundo y combina sus elementos con cámara, niebla, luz, lluvia, partículas y capas de profundidad.';}
+ const art=d.getElementById('artPreset');
+ const artNote=d.querySelector('#left-art .small');
+ if(artNote)artNote.textContent='Estilos oficiales RAVOX: Rubber Hose clásico 1928–30, fantasía ilustrada oscura y RAVOX Hybrid. Los perfiles se guardan y pueden reutilizarse.';
+ const badge=d.getElementById('characterPipelineStatus');
+ if(badge)badge.textContent='RAVOX CHARACTER PIPELINE · rig, expresiones, vestuario y animación listos para edición.';
+ document.documentElement.dataset.ravoxLibraries='ready';
+ return true;
+}
+let attempts=0;function boot(){if(populate())return;if(++attempts<80)setTimeout(boot,250)}
+frame.addEventListener('load',()=>{attempts=0;boot()});boot();
+window.RAVOX_CREATOR={scenes,characters,ready:()=>document.documentElement.dataset.ravoxLibraries==='ready'};
+})();
