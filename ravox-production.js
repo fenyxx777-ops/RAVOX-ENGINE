@@ -141,5 +141,5 @@ async function exportWebM(){
 }
 ui.record.addEventListener('click',exportWebM);
 draw(0);sync();ui.status.textContent='Escena lista · sin escena predeterminada ni personaje estático';ui.message.textContent='Motor de producción activo. La animación usa cadenas de articulaciones jerárquicas, poses interpoladas y render vertical. Exporta para generar el archivo WebM.';
-window.RAVOX_PRODUCTION={play,pause,seek(value){pause();t=clamp(value,0,D);draw(t);sync()},getState(){return{time:t,playing,recording,duration:D,resolution:[W,H],fps:30,rig:'Nox-articulated-2d-16-joints'}},renderFrame:draw};
+window.RAVOX_PRODUCTION={play,pause,seek(value){pause();t=clamp(value,0,D);draw(t);sync()},getState(){return{time:t,playing,recording,duration:D,resolution:[W,H],fps:30,rig:'hierarchical-nox-articulated-2d-16-joints'}},renderFrame:draw};
 })();
