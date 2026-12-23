@@ -5,6 +5,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: ravox-visual-qa
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
