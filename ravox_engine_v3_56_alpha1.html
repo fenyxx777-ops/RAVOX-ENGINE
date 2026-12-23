@@ -9325,7 +9325,8 @@ function drawNoxPartsPreview(){
       part(-210,420,95,28,'#252936',-.18);g.fillStyle='#e7bd79';
       [[-135,245],[-180,330],[135,245],[180,330],[-52,395],[-52,470],[52,395],[52,470]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,7,0,Math.PI*2);g.fill();});
       g.restore();g.fillStyle='#b9c3d2';g.font='14px sans-serif';g.fillText('PIEZAS SEPARADAS · PIVOTES FK / IK',18,535);
-    }\nfunction drawNoxRigGuide(){const c=document.getElementById('noxRigCanvas');if(!c)return;const x=c.getContext('2d'),s=noxRigState;x.clearRect(0,0,c.width,c.height);x.save();x.translate(260,75);x.strokeStyle='#e6bd7a';x.lineWidth=9;x.lineCap='round';x.lineJoin='round';
+    }
+function drawNoxRigGuide(){const c=document.getElementById('noxRigCanvas');if(!c)return;const x=c.getContext('2d'),s=noxRigState;x.clearRect(0,0,c.width,c.height);x.save();x.translate(260,75);x.strokeStyle='#e6bd7a';x.lineWidth=9;x.lineCap='round';x.lineJoin='round';
  const rad=d=>d*Math.PI/180;const line=(a,b)=>{x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke();};
  // torso and hip anchors
  line([0,65],[0,190]);line([0,190],[-48,300]);line([0,190],[48,300]);
