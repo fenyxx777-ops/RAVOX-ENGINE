@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d13"><title>RAVOX ENGINE · AI Production Pipeline</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d13;--panel:#151b25;--panel2:#1b2330;--line:#303b4b;--gold:#d7b47c;--muted:#a7b0be;--good:#8fd4ad;--bad:#ff9c91}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#30303b 0,#0b0d13 55%);color:#f2eee6;font:14px/1.5 system-ui,Segoe UI,sans-serif}
+header{position:sticky;top:0;z-index:10;background:#0c1018ed;backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:12px max(16px,calc((100vw - 1440px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-weight:900;letter-spacing:.16em}.brand small{display:block;color:var(--gold);font-size:10px;letter-spacing:.2em}
+a{color:#e4c995;text-decoration:none}a:hover{text-decoration:underline}
+main{max-width:1440px;margin:auto;padding:18px;display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px}
+aside,.card{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:13px}
+aside{padding:14px;height:max-content;position:sticky;top:78px}.card{padding:16px;margin-bottom:14px}
+h1{font-size:20px;margin:0 0 6px}h2{font-size:13px;letter-spacing:.13em;color:var(--gold);margin:0 0 12px}
+p,.hint{font-size:12px;color:#c0c7d1}.hint{color:var(--muted);line-height:1.55}
+label{display:block;font-size:12px;color:#d9dfe7;margin:10px 0 5px}
+input,select,textarea{width:100%;background:#0c1119;border:1px solid #3c4859;border-radius:7px;color:#f5f1e9;padding:10px;font:inherit}
+textarea{min-height:92px;resize:vertical}button,.button{border:1px solid #6b5940;background:#3b3022;color:#fff1d7;border-radius:8px;padding:9px 12px;font-weight:750;cursor:pointer;font:inherit}
+button.secondary{background:#222b38;border-color:#465366;color:#e7edf6}button.primary{background:#755a35;border-color:var(--gold)}button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:0 0 auto}.full{width:100%}
+.tabs{display:grid;gap:6px;margin:14px 0}.tabs button{text-align:left;background:#111721;border-color:#344153}.tabs button.active{background:#403321;border-color:var(--gold)}
+.step{padding:12px 0;border-bottom:1px solid #313b49}.step:last-child{border:0}.step b{display:block;font-size:12px}.step span{font-size:11px;color:var(--muted)}
+.status{border-radius:8px;padding:10px;background:#0d141d;border:1px solid #344153;font-size:12px;color:#d9c49d;overflow-wrap:anywhere;min-height:38px}
+.status.good{color:var(--good)}.status.bad{color:var(--bad)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.scene-list{display:grid;gap:10px}.scene{border:1px solid #3a4656;background:#101721;border-radius:10px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:12px}
+.scene h3{margin:0 0 5px;font-size:14px}.scene img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:7px;background:#080b10;border:1px solid #394556}.scene .meta{font-size:11px;color:var(--muted)}
+.preview{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.preview img{width:92px;height:124px;object-fit:cover;border:1px solid #455164;border-radius:8px}.asset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:9px}.asset{background:#101721;border:1px solid #394556;border-radius:8px;padding:7px;min-width:0}.asset img{width:100%;aspect-ratio:1;object-fit:contain;background:#090d13}.asset audio{width:100%;height:30px}.asset small{display:block;overflow-wrap:anywhere;color:var(--muted)}
+.badge{display:inline-block;border:1px solid #566274;border-radius:99px;padding:3px 8px;font-size:10px;color:#d9c59f;margin:2px}
+footer{max-width:1440px;margin:auto;padding:0 18px 24px;color:#7f8998;font-size:11px}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:10px}aside{position:static}.tabs{grid-template-columns:repeat(3,1fr)}.tabs button{text-align:center;padding:7px 4px;font-size:11px}}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}.scene{grid-template-columns:1fr}.scene img{max-width:220px}.brand{font-size:12px}header{padding:10px}}
+</style></head>
+<body>
+<header><div class="brand">RAVOX ENGINE<small>AI PRODUCTION PIPELINE · STUDIO 02</small></div><div class="row"><a href="ravox_creator_studio.html">Creator Studio ↗</a><a href="ravox_production.html">Render ↗</a></div></header>
+<main>
+<aside>
+<h1>Centro de producción</h1><p class="hint">De la idea al paquete de producción: guion, escenas, ilustraciones, voces y proyecto exportable.</p>
+<div class="status" id="apiStatus">Comprobando servicio de IA…</div>
+<label for="apiBase">URL del backend</label><input id="apiBase" value="http://127.0.0.1:8000" autocomplete="url" spellcheck="false">
+<button class="secondary full" id="checkApi" style="margin-top:8px">Comprobar conexión</button>
+<div class="tabs"><button class="active" data-tab="story">01 · Historia</button><button data-tab="art">02 · Arte y voces</button><button data-tab="project">03 · Proyecto</button></div>
+<div class="step"><b>01 · Guion IA</b><span>Historia serializada y escenas con continuidad.</span></div>
+<div class="step"><b>02 · Assets IA</b><span>Imágenes por escena y narración TTS.</span></div>
+<div class="step"><b>03 · Exportación</b><span>JSON portable con prompts y medios incorporados.</span></div>
+<p class="hint">Las claves de IA permanecen en el backend. No introduzcas claves API en esta página.</p>
+</aside>
+<section>
+<div class="card" id="tab-story">
+<h2>01 / DESARROLLO NARRATIVO</h2>
+<div class="grid2"><div><label for="premise">Premisa o idea</label><textarea id="premise">Una estación de tren cerrada recibe cada noche un tren que no aparece en ningún horario. El guardia descubre que los pasajeros llevan su rostro.</textarea></div><div><label for="genre">Género</label><select id="genre"><option>terror analógico</option><option>terror psicológico</option><option>fantasía oscura</option><option>misterio sobrenatural</option><option>aventura fantástica</option><option>comedia oscura</option></select><label for="parts">Partes de la historia</label><select id="parts"><option value="3">3 partes</option><option value="1">1 episodio</option><option value="2">2 partes</option><option value="4">4 partes</option><option value="5">5 partes</option><option value="6">6 partes</option></select><label for="duration">Duración por parte</label><select id="duration"><option value="45">45 segundos</option><option value="30">30 segundos</option><option value="60">60 segundos</option><option value="90">90 segundos</option><option value="120">120 segundos</option></select></div></div>
+<label for="artStyle">Dirección artística</label><input id="artStyle" value="Cartoon oscuro dibujado a mano, contornos de tinta expresivos, pintura texturizada, iluminación cinematográfica, fantasía oscura original, fondos detallados, sin geometría básica.">
+<div class="row" style="margin-top:12px"><button class="primary" id="generateStory">✦ Generar guion y storyboard</button><button class="secondary" id="clearStory">Limpiar</button></div>
+<div id="storyStatus" class="status" style="margin-top:12px">Escribe una premisa y genera la estructura narrativa. Se requiere conectar el backend de IA.</div>
+<div id="storyOutput" style="margin-top:14px"></div>
+</div>
+<div class="card" id="tab-art" hidden>
+<h2>02 / DIRECCIÓN DE ARTE Y VOZ</h2>
+<p>Genera cada ilustración a partir de su prompt visual y una narración por escena. Los archivos generados se incorporan al paquete del proyecto.</p>
+<div id="sceneArtList" class="scene-list"><div class="hint">Primero genera o importa un guion desde Historia.</div></div>
+<div style="margin-top:16px"><h2>ASSETS PROPIOS</h2><label for="assetUpload">Importar imágenes, audio o referencias</label><input id="assetUpload" type="file" accept="image/*,audio/*" multiple><div id="assetLibrary" class="asset-grid" style="margin-top:10px"></div></div>
+</div>
+<div class="card" id="tab-project" hidden>
+<h2>03 / PROYECTO Y ENTREGA</h2>
+<div class="grid2"><div><label>Nombre del proyecto</label><input id="projectName" value="RAVOX · Nuevo episodio"></div><div><label>Formato de salida</label><select id="aspect"><option value="9:16">Vertical 9:16 · Shorts/Reels</option><option value="16:9">Horizontal 16:9</option><option value="1:1">Cuadrado 1:1</option></select></div></div>
+<div class="row" style="margin-top:12px"><button class="primary" id="exportProject">↓ Exportar proyecto JSON</button><label class="button" for="importProject">Importar proyecto JSON</label><input id="importProject" type="file" accept="application/json" hidden><button class="secondary" id="exportManifest">Exportar lista de producción CSV</button></div>
+<div class="status" id="projectStatus" style="margin-top:12px">El paquete incluye guion, escenas, prompts, referencias y medios generados. Para editar keyframes y renderizar, abre Creator Studio.</div>
+<div class="card" style="margin-top:14px;background:#101721"><h2>ESTADO REAL DE FUNCIONES</h2><div id="capabilities"></div></div>
+</div>
+</section></main>
+<footer>RAVOX ENGINE · Los servicios de generación consumen créditos del proveedor configurado. El backend debe estar desplegado por separado de GitHub Pages.</footer>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const state={schema:'ravox-project-v1',name:'RAVOX · Nuevo episodio',aspect:'9:16',createdAt:new Date().toISOString(),story:null,assets:[],activeTab:'story'};
+const base=()=> $('apiBase').value.trim().replace(/\/+$/,'');
+function status(id,msg,type=''){const el=$(id);el.textContent=msg;el.className='status '+type}
+function api(path,body){return fetch(base()+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(async r=>{const data=await r.json().catch(()=>({detail:'Respuesta no válida del servidor'}));if(!r.ok)throw new Error(data.detail||'Error HTTP '+r.status);return data})}
+function activateTab(name){state.activeTab=name;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));['story','art','project'].forEach(n=>$('tab-'+n).hidden=n!==name)}
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>activateTab(b.dataset.tab)));
+async function checkApi(){status('apiStatus','Comprobando '+base()+'…');try{const r=await fetch(base()+'/health');if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();status('apiStatus',d.configured?'IA conectada · guion, imagen y voz disponibles':'Backend activo, pero falta OPENAI_API_KEY en el servidor.',d.configured?'good':'bad');renderCapabilities(d)}catch(e){status('apiStatus','Backend no disponible: '+e.message,'bad');renderCapabilities(null)}}
+function renderCapabilities(apiInfo){const f=apiInfo?.features||{};const items=[['Guion IA',!!f.story],['Ilustración IA',!!f.image],['Voz TTS IA',!!f.voice],['Auto-rig por IA',!!f.auto_rig],['Lip-sync fonema/visema',!!f.lip_sync],['Render de episodio multipista',false]];$('capabilities').innerHTML=items.map(([n,v])=>'<div class="step"><b>'+n+'</b><span style="color:'+(v?'#8fd4ad':'#ffb0a6')+'">'+(v?'Disponible en backend':'Pendiente / no implementado')+'</span></div>').join('')}
+$('checkApi').addEventListener('click',checkApi);
+$('generateStory').addEventListener('click',async()=>{const btn=$('generateStory');btn.disabled=true;status('storyStatus','Generando guion y storyboard con IA…');try{const data=await api('/api/v1/storyboard',{premise:$('premise').value,genre:$('genre').value,parts:Number($('parts').value),seconds_per_part:Number($('duration').value),style:$('artStyle').value,language:'es'});if(!Array.isArray(data.parts))throw new Error('El proveedor devolvió un guion sin estructura de partes.');state.story=data;renderStory();renderSceneArt();status('storyStatus','Storyboard generado: '+data.parts.length+' parte(s). Revisa continuidad y prompts antes de producir.','good')}catch(e){status('storyStatus',e.message,'bad')}finally{btn.disabled=false}});
+function renderStory(){const d=state.story;if(!d)return;$('storyOutput').innerHTML='<h2>'+escapeHtml(d.title||'Historia generada')+'</h2><p>'+escapeHtml(d.logline||'')+'</p>'+(d.parts||[]).map((p,i)=>'<div class="step"><b>PARTE '+(i+1)+' · '+escapeHtml(p.title||'')+'</b><span>'+escapeHtml(p.hook||'')+'</span><p>'+((p.scenes||[]).length)+' escenas · '+(p.scenes||[]).reduce((s,x)=>s+Number(x.duration||0),0)+' s aprox.</p></div>').join('')+'<p class="hint">'+escapeHtml(d.continuity_bible||'')+'</p>'}
+function renderSceneArt(){const root=$('sceneArtList');if(!state.story){root.innerHTML='<div class="hint">No hay storyboard.</div>';return}root.innerHTML='';(state.story.parts||[]).forEach((part,pi)=>(part.scenes||[]).forEach((scene,si)=>{scene.id=scene.id||'p'+pi+'s'+si;const card=document.createElement('article');card.className='scene';card.innerHTML='<div><h3>Parte '+(pi+1)+' · Escena '+(si+1)+'</h3><div class="meta">'+Number(scene.duration||0)+' s · '+escapeHtml(scene.camera||'Cámara libre')+'</div><p>'+escapeHtml(scene.narration||'')+'</p><label>Prompt de ilustración</label><textarea data-prompt>'+escapeHtml(scene.image_prompt||scene.visual||'')+'</textarea><label>Voz / narración</label><textarea data-narration>'+escapeHtml(scene.narration||'')+'</textarea><div class="row"><button class="primary" data-image>Generar imagen</button><button class="secondary" data-voice>Generar voz</button></div><div class="status" data-status style="margin-top:8px">Pendiente de producción.</div></div><div class="preview" data-preview><span class="hint">Sin imagen</span></div>';const prompt=card.querySelector('[data-prompt]'),narration=card.querySelector('[data-narration]');card.querySelector('[data-image]').addEventListener('click',()=>generateSceneImage(scene,prompt,card));card.querySelector('[data-voice]').addEventListener('click',()=>generateSceneVoice(scene,narration,card));root.appendChild(card)}))}
+async function generateSceneImage(scene,prompt,card){const b=card.querySelector('[data-image]'),s=card.querySelector('[data-status]'),p=prompt.value.trim();if(p.length<10){s.textContent='Añade un prompt más descriptivo.';return}b.disabled=true;s.textContent='Generando ilustración…';try{const result=await api('/api/v1/images',{prompt:p,size:'1024x1536',quality:'high'});const url='data:'+result.mime_type+';base64,'+result.image_base64;scene.image={mime_type:result.mime_type,data_url:url,revised_prompt:result.revised_prompt||null};addAsset('image','Escena '+scene.id,url);const img=document.createElement('img');img.src=url;img.alt='Ilustración generada '+scene.id;const preview=card.querySelector('[data-preview]');preview.replaceChildren(img);s.textContent='Ilustración generada e incorporada al proyecto.'}catch(e){s.textContent=e.message}finally{b.disabled=false}}
+async function generateSceneVoice(scene,text,card){const b=card.querySelector('[data-voice]'),s=card.querySelector('[data-status]'),value=text.value.trim();if(!value){s.textContent='No hay texto de narración.';return}b.disabled=true;s.textContent='Generando voz IA…';try{const result=await api('/api/v1/voice',{text:value,voice:'onyx',instructions:'Narración en español neutro, actuación natural, ritmo cinematográfico y emoción contenida.'});const url='data:'+result.mime_type+';base64,'+result.audio_base64;scene.voice={mime_type:result.mime_type,data_url:url,bytes:result.bytes};addAsset('audio','Voz '+scene.id,url);const audio=document.createElement('audio');audio.controls=true;audio.src=url;const preview=card.querySelector('[data-preview]');if(preview.querySelector('img'))preview.appendChild(audio);else preview.replaceChildren(audio);s.textContent='Voz generada. No incluye timestamps ni lip-sync.'}catch(e){s.textContent=e.message}finally{b.disabled=false}}
+function addAsset(type,name,url){state.assets.push({type,name,url,addedAt:new Date().toISOString()});renderAssets()}
+function renderAssets(){$('assetLibrary').innerHTML='';state.assets.forEach((a,i)=>{const item=document.createElement('div');item.className='asset';if(a.type==='image'){const img=document.createElement('img');img.src=a.url;item.appendChild(img)}else{const audio=document.createElement('audio');audio.controls=true;audio.src=a.url;item.appendChild(audio)}const small=document.createElement('small');small.textContent=a.name;item.appendChild(small);$('assetLibrary').appendChild(item)})}
+$('assetUpload').addEventListener('change',async e=>{for(const file of e.target.files||[]){if(!file.type.startsWith('image/')&&!file.type.startsWith('audio/'))continue;if(file.size>15*1024*1024){status('projectStatus','Archivo demasiado grande: '+file.name);continue}const url=await fileToData(file);addAsset(file.type.startsWith('image/')?'image':'audio',file.name,url)}e.target.value=''});
+function fileToData(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)})}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('exportProject').addEventListener('click',()=>{state.name=$('projectName').value;state.aspect=$('aspect').value;state.updatedAt=new Date().toISOString();download('ravox-project.json',JSON.stringify(state,null,2),'application/json');status('projectStatus','Proyecto JSON exportado. Incluye medios en base64; el tamaño puede ser grande.','good')});
+$('importProject').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.schema!=='ravox-project-v1')throw new Error('Versión de proyecto no compatible.');Object.assign(state,data);$('projectName').value=state.name||'';$('aspect').value=state.aspect||'9:16';if(state.story){renderStory();renderSceneArt();rehydrateSceneAssets()}renderAssets();status('projectStatus','Proyecto importado correctamente.','good')}catch(err){status('projectStatus','No se pudo importar: '+err.message,'bad')}finally{e.target.value=''}});
+function rehydrateSceneAssets(){document.querySelectorAll('.scene').forEach(card=>{const heading=card.querySelector('h3').textContent;const idx=[...document.querySelectorAll('.scene')].indexOf(card);const all=(state.story.parts||[]).flatMap(p=>p.scenes||[]),scene=all[idx];if(!scene)return;const preview=card.querySelector('[data-preview]');if(scene.image?.data_url){const img=document.createElement('img');img.src=scene.image.data_url;img.alt='Ilustración de escena';preview.replaceChildren(img)}if(scene.voice?.data_url){const audio=document.createElement('audio');audio.controls=true;audio.src=scene.voice.data_url;preview.appendChild(audio)}})}
+$('exportManifest').addEventListener('click',()=>{const rows=[['parte','escena','duracion','narracion','prompt_imagen','camara','sonido','imagen_generada','voz_generada']];(state.story?.parts||[]).forEach((p,pi)=>(p.scenes||[]).forEach((s,si)=>rows.push([pi+1,si+1,s.duration||'',s.narration||'',s.image_prompt||'',s.camera||'',s.sound||'',!!s.image,!!s.voice])));const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');download('ravox-production-manifest.csv','\ufeff'+csv,'text/csv;charset=utf-8')});
+$('clearStory').addEventListener('click',()=>{state.story=null;$('storyOutput').replaceChildren();$('sceneArtList').innerHTML='<div class="hint">Primero genera o importa un guion desde Historia.</div>';status('storyStatus','Storyboard eliminado.')});
+function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+renderCapabilities(null);checkApi();
+window.RAVOX_PIPELINE={state,checkApi,activateTab};
+})();
+</script>
+</body></html>
