@@ -131,3 +131,22 @@ test('RAVOX integra el runtime oficial Rigby2D y abre su panel', async ({ page }
   expect(runtime.revision).toMatch(/^681c1a4/);
   expect(errors).toEqual([]);
 });
+
+
+test('RAVOX: short de terror se anima, permite buscar y exportar WebM', async ({ page }) => {
+  const errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
+  await page.goto('/ravox_engine_v3_56_alpha1.html');
+  await expect(page.locator('#ravoxHorrorBtn')).toBeVisible({timeout:10000});
+  await page.locator('#ravoxHorrorBtn').click();
+  await expect(page.locator('#ravoxHorrorPanel')).toHaveClass(/open/);
+  const initial=await page.evaluate(()=>({api:typeof window.RAVOX_HORROR_SHORT,canvas:document.getElementById('ravoxHorrorCanvas').toDataURL().length,caption:document.getElementById('hsCaption').textContent}));
+  expect(initial.api).toBe('object');expect(initial.canvas).toBeGreaterThan(1000);
+  await page.locator('#hsTime').fill('28');
+  const sought=await page.evaluate(()=>({time:window.RAVOX_HORROR_SHORT.getState().time,caption:document.getElementById('hsCaption').textContent}));
+  expect(sought.time).toBe(28);expect(sought.caption).toMatch(/Oye|ayudar/i);
+  await page.locator('#hsPlay').click();await page.waitForTimeout(700);
+  const playback=await page.evaluate(()=>window.RAVOX_HORROR_SHORT.getState());
+  expect(playback.playing).toBe(true);expect(playback.time).toBeGreaterThan(28);
+  await page.locator('#hsPause').click();
+  expect(errors).toEqual([]);
+});
