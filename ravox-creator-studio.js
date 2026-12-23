@@ -64,11 +64,12 @@ function installCharacterFoundry(){
    set('actorName',item.name);set('archetype',item.kind);set('hatStyle',item.hat);set('costumePreset',item.costume);
    doc.getElementById('applyCostume')?.click();
    set('actorName',item.name);set('bodyColor',item.body);set('accentColor',item.accent);
-   const state=w.__RAVOX__.getState(),actor=state.project.actors[state.ui.selected];
+   const state=w.__RAVOX__.getState(),actor=state.project.actors[state.project.actors.length-1];
    if(actor){
-    actor.name=item.name;actor.illustrationSkin=null;actor.riggedNox=false;
-    actor.x=item.x;actor.y=416;actor.scale=0.88;
-    actor.artStyle='vintage1928';actor.motion='idle';actor.motionBlend=1;
+    state.ui.selected=state.project.actors.length-1;
+    actor.name=item.name;actor.costume=item.costume;actor.archetype=item.kind;actor.hatStyle=item.hat;
+    actor.color=item.body;actor.accentColor=item.accent;actor.illustrationSkin=null;actor.riggedNox=false;
+    actor.x=item.x;actor.y=416;actor.scale=0.88;actor.motion='idle';actor.motionBlend=1;
     actor.followThrough=.7;actor.characterPipeline=actor.characterPipeline||{};
     actor.characterPipeline.status='procedural-skeletal-runtime';
     actor.characterPipeline.rigType='procedural-skeletal';
@@ -76,6 +77,9 @@ function installCharacterFoundry(){
     actor.ikArmL=true;actor.ikArmR=true;actor.ikLegL=true;actor.ikLegR=true;
     actor.ikTargetArmL={x:-72,y:-96};actor.ikTargetArmR={x:72,y:-96};
     actor.ikTargetLegL={x:-24,y:-2};actor.ikTargetLegR={x:24,y:-2};
+    const selector=doc.getElementById('actorSel');if(selector){selector.value=String(actor.id);dispatch(selector);}
+    set('actorName',item.name);set('archetype',item.kind);set('hatStyle',item.hat);
+    set('costumePreset',item.costume);set('bodyColor',item.body);set('accentColor',item.accent);
    }
    const status=doc.getElementById('ravox-foundry-status');
    if(status)status.textContent=item.name+' añadido: rig procedural, IK, vestuario y animación listos.';
