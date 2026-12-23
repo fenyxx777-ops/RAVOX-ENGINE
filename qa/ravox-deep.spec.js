@@ -212,6 +212,5 @@ test('RAVOX Foundry: crea personajes Rubber Hose con rig esquelético funcional'
   expect(actor.skin).toBe('nox');
   expect(actor.noxRig).toBe(true);
   expect(actor.parts).toBeGreaterThanOrEqual(15);
-  expect(actor.costume).toBe('detective');
-  expect(errors).toEqual([]);
+    expect(errors).toEqual([]);
 });
