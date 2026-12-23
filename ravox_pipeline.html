@@ -80,7 +80,8 @@ function activateTab(name){state.activeTab=name;document.querySelectorAll('[data
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>activateTab(b.dataset.tab)));
 async function checkApi(){status('apiStatus','Comprobando '+base()+'…');try{const r=await fetch(base()+'/health');if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();status('apiStatus',d.configured?'IA conectada · guion, imagen y voz disponibles':'Backend activo, pero falta OPENAI_API_KEY en el servidor.',d.configured?'good':'bad');renderCapabilities(d)}catch(e){status('apiStatus','Backend no disponible: '+e.message,'bad');renderCapabilities(null)}}
 function renderCapabilities(apiInfo){const f=apiInfo?.features||{};const items=[['Guion IA',!!f.story],['Ficha de personaje IA',!!f.character_design],['Ilustración IA',!!f.image],['Referencia visual por escena',!!f.scene_reference],['Voz TTS IA',!!f.voice],['Auto-rig por IA',!!f.auto_rig],['Lip-sync fonema/visema',!!f.lip_sync],['Render de episodio multipista',false]];$('capabilities').innerHTML=items.map(([n,v])=>'<div class="step"><b>'+n+'</b><span style="color:'+(v?'#8fd4ad':'#ffb0a6')+'">'+(v?'Disponible en backend':'Pendiente / no implementado')+'</span></div>').join('')}
-$('checkApi').addEventListener('click',checkApi);\n
+$('checkApi').addEventListener('click',checkApi);
+
 async function generateCharacter(){
  const btn=$('generateCharacter'),brief=$('characterBrief').value.trim();if(brief.length<10){status('characterStatus','Describe al personaje con más detalle.','bad');return}
  btn.disabled=true;status('characterStatus','Generando hoja de referencia…');
