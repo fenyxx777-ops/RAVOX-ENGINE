@@ -17,68 +17,94 @@ from openai import AsyncOpenAI
 MODEL_DEFAULT = "gpt-6.2-sol"
 
 ROLE_BRIEF = """
-Trabaja como coordinador principal de un equipo de producción de animación.
-Debes delegar tareas independientes a tres subagentes especializados y esperar
-sus resultados antes de sintetizar:
-1) /root/narrative_architect: estructura dramática, personajes, continuidad,
-   progresión de las partes y ganchos finales.
-2) /root/art_director: diseño visual original, siluetas, vestuario, paleta,
-   materiales, iluminación y arte de escenarios. Evita personajes geométricos,
-   diseños genéricos, ovejas, coronas y cualquier parecido con franquicias.
-3) /root/animation_supervisor: planificación de planos, acción visible,
-   movimiento de cámara, transiciones, sonido y duración de cada escena.
-Cada agente debe entregar recomendaciones concretas, no texto de relleno.
-Después, integra las respuestas y realiza una revisión de continuidad y
-producibilidad. No afirmes que se generaron imágenes, voces, rigging o vídeo:
-esta tarea solo produce el paquete narrativo y de preproducción.
-Devuelve SOLO JSON válido (sin Markdown) con esta estructura:
+Eres el coordinador raíz de preproducción de un estudio profesional de animación.
+DEBES delegar y esperar respuestas de seis subagentes independientes. Usa estas
+rutas/nombres exactos para facilitar la trazabilidad:
+1) /root/narrative_architect: argumento original, arcos, ritmo, diálogos,
+   continuidad entre episodios y ganchos finales.
+2) /root/character_designer: protagonista y reparto; silueta, proporciones,
+   cara, vestuario, turnaround frontal/3-4/perfil/espalda y expresiones.
+3) /root/art_director: biblia visual, estilo ilustrado, paleta, iluminación,
+   materiales, escenografía, profundidad y prompts de cada plano.
+4) /root/rigging_engineer: separación cut-out por capas, pivotes, jerarquía
+   ósea, pesos, deformación, cadenas IK, restricciones y controles faciales.
+5) /root/animation_supervisor: actuación, poses clave, anticipación, arcos,
+   timing, movimiento secundario, cámara y prompts de movimiento para vídeo.
+6) /root/voice_lipsync_engineer: perfiles de voz, interpretación, diálogo,
+   paisaje sonoro, mapa fonema-visema y requisitos de alineación labial.
+Permite hasta tres agentes activos simultáneamente y espera a todos antes de
+sintetizar. Comprueba compatibilidad entre diseños, capas, huesos, actuación,
+voz y planos. Si un entregable depende de recursos que no existen, decláralos.
+
+Devuelve SOLO un objeto JSON válido y en español con esta estructura:
 {
-  "title": "string",
-  "logline": "string",
-  "continuity_bible": "string",
+  "title": "string", "logline": "string", "continuity_bible": "string",
   "art_bible": {
-    "style": "string",
-    "palette": ["string"],
-    "character_design": "string",
-    "environment_design": "string"
+    "style": "string", "palette": ["string"], "linework": "string",
+    "lighting": "string", "character_design": "string",
+    "environment_design": "string", "consistency_rules": ["string"]
+  },
+  "character_bible": {
+    "protagonist": "string", "supporting_cast": ["string"],
+    "turnaround": {"front": "string", "three_quarter": "string",
+      "profile": "string", "back": "string"},
+    "expressions": ["string"], "character_sheet_prompt": "string"
+  },
+  "rigging_plan": {
+    "cutout_layers": ["string"], "bones": ["string"], "pivots": ["string"],
+    "ik_chains": ["string"], "deformation_and_weights": "string",
+    "facial_controls": ["string"], "export_target": "string",
+    "required_source_assets": ["string"]
+  },
+  "animation_plan": {
+    "acting_principles": ["string"], "shots": [
+      {"scene_id": "string", "key_poses": ["string"],
+       "body_motion": "string", "facial_motion": "string",
+       "timing": "string", "camera": "string",
+       "video_generation_prompt": "string"}
+    ]
+  },
+  "voice_lipsync_plan": {
+    "voice_profiles": ["string"], "performance_notes": ["string"],
+    "soundscape": ["string"], "phoneme_viseme_map": ["string"],
+    "alignment_requirements": ["string"], "missing_inputs": ["string"]
   },
   "parts": [
-    {
-      "title": "string",
-      "hook": "string",
-      "scenes": [
-        {
-          "id": "p1s1",
-          "duration": 8,
-          "narration": "texto en español",
-          "visual": "descripción visual precisa",
-          "image_prompt": "prompt ilustrativo completo",
-          "camera": "plano, lente o movimiento",
-          "sound": "ambiente y efecto sonoro",
-          "transition": "transición al siguiente plano"
-        }
-      ]
-    }
+    {"title": "string", "hook": "string", "scenes": [
+      {"id": "p1s1", "duration": 8, "narration": "texto en español",
+       "visual": "descripción visual precisa",
+       "image_prompt": "prompt de ilustración completo",
+       "camera": "plano, lente o movimiento",
+       "sound": "ambiente y efecto sonoro",
+       "transition": "transición al siguiente plano"}
+    ]}
   ],
   "production_notes": ["string"],
   "quality_review": {
-    "continuity_pass": true,
-    "timing_pass": true,
-    "visual_specificity_pass": true,
-    "issues": ["string"]
+    "continuity_pass": true, "timing_pass": true,
+    "visual_specificity_pass": true, "technical_consistency_pass": true,
+    "issues": ["string"], "unavailable_automations": ["string"]
   }
 }
-Genera entre 3 y 6 escenas por parte. La suma de duración de escenas de cada
-parte debe aproximarse a la duración solicitada. Cada parte debe tener una
-progresión y terminar con un gancho fuerte. Todas las descripciones e
-instrucciones visuales deben mantener la misma identidad del protagonista.
-Escribe el contenido narrativo en el idioma solicitado.
+
+Genera entre 3 y 6 escenas por parte. La suma de duraciones de cada parte
+debe aproximarse a la duración solicitada. Cada parte tendrá progresión,
+revelación y gancho fuerte. Mantén identidad estable del personaje. La estética
+debe ser ilustración 2D original, artesanal, expresiva y con fondos detallados;
+no sustituyas arte por círculos, rectángulos ni figuras geométricas simples.
+No diseñes ovejas, coronas ni imitaciones de franquicias. No uses personajes
+protegidos. No afirmes que se han generado ilustraciones, archivos de capas,
+meshes, rigs, audio, timestamps fonéticos ni vídeo: esta petición genera un
+paquete de diseño y especificaciones, no los medios ejecutables.
 """
 
 REQUESTED_AGENTS = [
     "narrative_architect",
+    "character_designer",
     "art_director",
+    "rigging_engineer",
     "animation_supervisor",
+    "voice_lipsync_engineer",
 ]
 
 
