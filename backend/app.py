@@ -82,7 +82,7 @@ Devuelve SOLO JSON válido con esta estructura: {{
 Crea entre 3 y 6 escenas por parte, duración total coherente, progresión dramática, continuidad estricta del protagonista y un cierre con gancho. No uses marcas ni personajes protegidos."""
     try:
         response = client().chat.completions.create(
-            model=os.getenv("RAVOX_TEXT_MODEL", "gpt-4.1-mini"),
+            model=os.getenv("RAVOX_TEXT_MODEL", "gpt-6.2-sol"),
             messages=[{"role": "user", "content": prompt}],
             response_format={"type": "json_object"},
             temperature=0.85,
@@ -98,7 +98,7 @@ Crea entre 3 y 6 escenas por parte, duración total coherente, progresión dram�
 def generate_image(body: ImageRequest):
     try:
         ai = client()
-        model = os.getenv("RAVOX_IMAGE_MODEL", "gpt-image-1")
+        model = os.getenv("RAVOX_IMAGE_MODEL", "gpt-image-2.6-sunburst")
         if body.reference_image_base64:
             raw = base64.b64decode(body.reference_image_base64, validate=True)
             reference = BytesIO(raw)
