@@ -288,3 +288,31 @@ test('RAVOX Pipeline: renderiza animatic vertical con cámara y subtítulos', as
   const file=await downloadPromise;
   expect(file.suggestedFilename()).toBe('RAVOX-animatic.webm');
 });
+
+test('RAVOX Animation Studio: el personaje ejecuta movimiento corporal articulado', async ({ page }) => {
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.stack||e.message));
+  await page.goto('/ravox_animation_studio.html');
+  await expect(page.locator('#scene')).toBeVisible();
+  const before=await page.evaluate(()=>({
+    leg:document.getElementById('frontLeg').getAttribute('transform'),
+    arm:document.getElementById('frontArm').getAttribute('transform'),
+    head:document.getElementById('head').getAttribute('transform')
+  }));
+  await page.locator('#timeline').evaluate(el=>{el.value='1';el.dispatchEvent(new Event('input',{bubbles:true}))});
+  const after=await page.evaluate(()=>({
+    leg:document.getElementById('frontLeg').getAttribute('transform'),
+    arm:document.getElementById('frontArm').getAttribute('transform'),
+    head:document.getElementById('head').getAttribute('transform'),
+    rig:document.getElementById('qa').textContent
+  }));
+  expect(after.leg).not.toBe(before.leg);
+  expect(after.arm).not.toBe(before.arm);
+  expect(after.head).not.toBe(before.head);
+  expect(after.rig).toContain('piernas');
+  await page.locator('#play').click();
+  await page.waitForTimeout(250);
+  const running=await page.evaluate(()=>+document.getElementById('timeline').value);
+  expect(running).toBeGreaterThan(1);
+  expect(errors).toEqual([]);
+});
