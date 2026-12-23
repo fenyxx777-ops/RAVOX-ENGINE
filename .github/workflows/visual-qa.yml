@@ -81,6 +81,7 @@ jobs:
           const fs = require('fs');
           let html = fs.readFileSync('ravox_engine_v3_56_alpha1.html', 'utf8');
           const original = html;
+          html = html.replace('}\\nfunction drawNoxRigGuide', '}\nfunction drawNoxRigGuide');
           html = html.replace("NOX_DEFAULT_SPRITE.onload = () => { if (typeof render === 'function') render(); };",
             "// V3.57: no image onload handler; Nox is rendered from articulated vector parts.");
           html = html.replace("// V3.40: Nox cutout rig uses independent polygon-masked regions of the original painted sprite.",
