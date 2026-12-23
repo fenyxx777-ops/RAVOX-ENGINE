@@ -73,6 +73,7 @@ jobs:
           if (failed) process.exit(1);
           console.log('Sintaxis inline del motor verificada.');
           NODE
+          node --check ravox-production.js
 
       - name: Añadir pruebas profundas
         run: |
