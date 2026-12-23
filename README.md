@@ -19,7 +19,7 @@ See [backend/README.md](backend/README.md). Keep `OPENAI_API_KEY` only in the ba
 
 The backend currently supports:
 - structured story and storyboard generation;
-- generated still images;
+- original character reference sheets (front, three-quarter, side, back and expression studies);\n- generated scene illustrations, optionally edited against the character reference to improve identity consistency;
 - text-to-speech MP3 generation.
 
 It does **not** yet provide automatic image segmentation, automatic skeletal rigging, phoneme/viseme timestamps, lip-sync or a fully automated multi-track character-animation render. The browser animatic renderer composes scene images with camera motion, captions and available voice tracks; it is not a substitute for a full character animation pipeline.
@@ -32,7 +32,7 @@ Before claiming an end-to-end AI production is operational, verify:
 1. Pages deployment succeeds and all static pages load.
 2. Visual QA passes.
 3. The backend health endpoint reports configured.
-4. Real provider calls succeed for storyboard, image and voice.
+4. Real provider calls succeed for storyboard, character design, reference-guided images and voice.
 5. A generated project can be imported and its WebM animatic plays with audio.
 
 ## License and upstream engines
