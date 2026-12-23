@@ -1,14 +1,16 @@
 from __future__ import annotations
 
+import asyncio
 import base64
 import os
+import wave
 from io import BytesIO
 from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from openai import OpenAI
+from openai import AsyncOpenAI, OpenAI
 
 APP_VERSION = "0.1.0"
 app = FastAPI(title="RAVOX AI Production API", version=APP_VERSION)
@@ -55,7 +57,7 @@ class ImageRequest(BaseModel):
 
 class VoiceRequest(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
-    voice: str = Field(default="onyx", max_length=40)
+    voice: Literal["alloy", "ash", "ballad", "coral", "echo", "sage", "shimmer", "verse", "marin", "cedar"] = "marin"
     instructions: str = Field(default="Narración expresiva, pausada, cinematográfica y natural en español.", max_length=500)
 
 @app.get("/health")
@@ -154,18 +156,75 @@ Character brief: """ + body.prompt
         raise HTTPException(status_code=502, detail=f"No se pudo generar la ficha del personaje: {str(exc)[:500]}")
 
 @app.post("/api/v1/voice", dependencies=[Depends(authorize)])
-def generate_voice(body: VoiceRequest):
+async def generate_voice(body: VoiceRequest):
+    """Generate a narration track with the current Realtime speech model (PCM16/24 kHz)."""
     try:
-        audio = client().audio.speech.create(
-            model=os.getenv("RAVOX_TTS_MODEL", "gpt-4o-mini-tts"),
-            voice=body.voice,
-            input=body.text,
-            instructions=body.instructions,
-            response_format="mp3",
-        )
-        raw = audio.read()
-        return {"mime_type": "audio/mpeg", "audio_base64": base64.b64encode(raw).decode("ascii"), "bytes": len(raw)}
+        chunks: list[bytes] = []
+        async with AsyncOpenAI() as ai:
+            async with ai.realtime.connect(
+                model=os.getenv("RAVOX_TTS_MODEL", "gpt-realtime-2.1-mini")
+            ) as connection:
+                await connection.session.update(
+                    session={
+                        "type": "realtime",
+                        "output_modalities": ["audio"],
+                        "audio": {
+                            "output": {
+                                "format": {"type": "audio/pcm", "rate": 24000},
+                                "voice": body.voice,
+                            }
+                        },
+                        "instructions": (
+                            body.instructions
+                            + " Lee el texto proporcionado literalmente, sin añadir introducciones, "
+                              "comentarios ni cambiar palabras. La voz es sintética generada por IA."
+                        ),
+                    }
+                )
+                await connection.conversation.item.create(
+                    item={
+                        "type": "message",
+                        "role": "user",
+                        "content": [{"type": "input_text", "text": body.text}],
+                    }
+                )
+                await connection.response.create(
+                    response={"output_modalities": ["audio"]}
+                )
+                async with asyncio.timeout(120):
+                    while True:
+                        event = await connection.recv()
+                        if event.type == "error":
+                            raise RuntimeError(str(event.error))
+                        if event.type == "response.output_audio.delta":
+                            chunks.append(base64.b64decode(event.delta))
+                        elif event.type == "response.done":
+                            if event.response.status != "completed":
+                                raise RuntimeError(
+                                    f"La generación de voz terminó con estado {event.response.status}."
+                                )
+                            break
+        pcm = b"".join(chunks)
+        if not pcm:
+            raise RuntimeError("El modelo no devolvió audio.")
+        wav_buffer = BytesIO()
+        with wave.open(wav_buffer, "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(24000)
+            wav.writeframes(pcm)
+        raw = wav_buffer.getvalue()
+        return {
+            "mime_type": "audio/wav",
+            "audio_base64": base64.b64encode(raw).decode("ascii"),
+            "bytes": len(raw),
+            "sample_rate": 24000,
+            "format": "pcm_s16le",
+            "model": os.getenv("RAVOX_TTS_MODEL", "gpt-realtime-2.1-mini"),
+        }
     except HTTPException:
         raise
+    except TimeoutError:
+        raise HTTPException(status_code=504, detail="La generación de voz superó el límite de 120 segundos.")
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"No se pudo generar la voz: {str(exc)[:500]}")
