@@ -29,7 +29,7 @@ docker run --env-file backend/.env -p 8000:8000 ravox-ai-api
 
 - `GET /health`: disponibilidad y capacidades configuradas.
 - `POST /api/v1/storyboard`: guion estructurado en JSON.
-- `POST /api/v1/images`: imagen PNG base64.
+- `POST /api/v1/characters`: hoja de referencia del personaje en PNG base64.\n- `POST /api/v1/images`: imagen PNG base64; acepta `reference_image_base64` para edición guiada por la ficha de personaje.
 - `POST /api/v1/voice`: voz MP3 base64.
 
 La clave API se lee exclusivamente desde variables de entorno del backend. No la pongas en GitHub Pages, archivos del proyecto ni en el navegador. Configura CORS con el origen exacto de Pages. Los endpoints de voz e imagen consumen créditos del proveedor.
