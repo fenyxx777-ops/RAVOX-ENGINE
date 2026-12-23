@@ -37,7 +37,7 @@ footer{max-width:1440px;margin:auto;padding:0 18px 24px;color:#7f8998;font-size:
 <aside>
 <h1>Centro de producción</h1><p class="hint">De la idea al paquete de producción: guion, escenas, ilustraciones, voces y proyecto exportable.</p>
 <div class="status" id="apiStatus">Comprobando servicio de IA…</div>
-<label for="apiBase">URL del backend</label><input id="apiBase" value="http://127.0.0.1:8000" autocomplete="url" spellcheck="false">
+<label for="apiBase">URL del backend</label><input id="apiBase" value="http://127.0.0.1:8000" autocomplete="url" spellcheck="false"><label for="apiToken">Token de acceso (si el servidor lo exige)</label><input id="apiToken" type="password" autocomplete="off" placeholder="Se mantiene solo en esta pestaña">
 <button class="secondary full" id="checkApi" style="margin-top:8px">Comprobar conexión</button>
 <div class="tabs"><button class="active" data-tab="story">01 · Historia</button><button data-tab="art">02 · Arte y voces</button><button data-tab="project">03 · Proyecto</button></div>
 <div class="step"><b>01 · Guion IA</b><span>Historia serializada y escenas con continuidad.</span></div>
@@ -75,10 +75,10 @@ const $=id=>document.getElementById(id);
 const state={schema:'ravox-project-v1',name:'RAVOX · Nuevo episodio',aspect:'9:16',createdAt:new Date().toISOString(),story:null,character:null,assets:[],activeTab:'story'};
 const base=()=> $('apiBase').value.trim().replace(/\/+$/,'');
 function status(id,msg,type=''){const el=$(id);el.textContent=msg;el.className='status '+type}
-function api(path,body){return fetch(base()+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(async r=>{const data=await r.json().catch(()=>({detail:'Respuesta no válida del servidor'}));if(!r.ok)throw new Error(data.detail||'Error HTTP '+r.status);return data})}
+function api(path,body){const headers={'Content-Type':'application/json'},token=$('apiToken').value.trim();if(token)headers.Authorization='Bearer '+token;return fetch(base()+path,{method:'POST',headers,body:JSON.stringify(body)}).then(async r=>{const data=await r.json().catch(()=>({detail:'Respuesta no válida del servidor'}));if(!r.ok)throw new Error(data.detail||'Error HTTP '+r.status);return data})}
 function activateTab(name){state.activeTab=name;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));['story','art','project'].forEach(n=>$('tab-'+n).hidden=n!==name)}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>activateTab(b.dataset.tab)));
-async function checkApi(){status('apiStatus','Comprobando '+base()+'…');try{const r=await fetch(base()+'/health');if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();status('apiStatus',d.configured?'IA conectada · guion, imagen y voz disponibles':'Backend activo, pero falta OPENAI_API_KEY en el servidor.',d.configured?'good':'bad');renderCapabilities(d)}catch(e){status('apiStatus','Backend no disponible: '+e.message,'bad');renderCapabilities(null)}}
+async function checkApi(){status('apiStatus','Comprobando '+base()+'…');try{const r=await fetch(base()+'/health');if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();status('apiStatus',d.configured?(d.auth_required?'IA conectada · servidor protegido · introduce el token para generar.':'IA conectada · guion, personaje, imagen y voz disponibles'):'Backend activo, pero falta OPENAI_API_KEY en el servidor.',d.configured?'good':'bad');renderCapabilities(d)}catch(e){status('apiStatus','Backend no disponible: '+e.message,'bad');renderCapabilities(null)}}
 function renderCapabilities(apiInfo){const f=apiInfo?.features||{};const items=[['Guion IA',!!f.story],['Ficha de personaje IA',!!f.character_design],['Ilustración IA',!!f.image],['Referencia visual por escena',!!f.scene_reference],['Voz TTS IA',!!f.voice],['Auto-rig por IA',!!f.auto_rig],['Lip-sync fonema/visema',!!f.lip_sync],['Render de episodio multipista',false]];$('capabilities').innerHTML=items.map(([n,v])=>'<div class="step"><b>'+n+'</b><span style="color:'+(v?'#8fd4ad':'#ffb0a6')+'">'+(v?'Disponible en backend':'Pendiente / no implementado')+'</span></div>').join('')}
 $('checkApi').addEventListener('click',checkApi);
 
