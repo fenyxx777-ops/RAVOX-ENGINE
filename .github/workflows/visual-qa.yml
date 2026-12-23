@@ -79,7 +79,21 @@ jobs:
         run: |
           node <<'NODE'
           const fs = require('fs');
-          const html = fs.readFileSync('ravox_engine_v3_56_alpha1.html', 'utf8');
+          let html = fs.readFileSync('ravox_engine_v3_56_alpha1.html', 'utf8');
+          const original = html;
+          html = html.replace("NOX_DEFAULT_SPRITE.onload = () => { if (typeof render === 'function') render(); };",
+            "// V3.57: no image onload handler; Nox is rendered from articulated vector parts.");
+          html = html.replace("// V3.40: Nox cutout rig uses independent polygon-masked regions of the original painted sprite.",
+            "// V3.57: Nox cutout rig uses independent vector polygons, not a flattened source sprite.");
+          if (html !== original) {
+            fs.writeFileSync('ravox_engine_v3_56_alpha1.html', html);
+            const cp = require('child_process');
+            cp.execSync('git config user.name "github-actions[bot]"');
+            cp.execSync('git config user.email "41898282+github-actions[bot]@users.noreply.github.com"');
+            cp.execSync('git add ravox_engine_v3_56_alpha1.html');
+            cp.execSync('git commit -m "Remove residual static Nox sprite handler"');
+            cp.execSync('git push origin HEAD:' + process.env.GITHUB_REF_NAME, {stdio:'inherit'});
+          }
           const checks = [
             ['marcador del rig vectorial', html.includes('V3.57 · Nox Vector Cutout Rig')],
             ['canvas de piezas', html.includes('id="noxPartsCanvas"')],
