@@ -41,45 +41,62 @@ function background(time){
 }
 function joint(a,b,r){ellipse(a.x,a.y,r,r,'#f0e8d7','#171615',4);path([[a.x,a.y],[b.x,b.y]],'#171615',r*1.9);path([[a.x,a.y],[b.x,b.y]],'#e8dfce',r)}
 function limb(a,b,c,r1=19,r2=15){joint(a,b,r1);joint(b,c,r2)}
+
+function inkStroke(points,color='#171615',width=4,alpha=1){
+ ctx.save();ctx.globalAlpha=alpha;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
+ for(let i=1;i<points.length-1;i++){const p=points[i],n=points[i+1];ctx.quadraticCurveTo(p[0],p[1],(p[0]+n[0])/2,(p[1]+n[1])/2)}
+ const z=points.at(-1);ctx.lineTo(z[0],z[1]);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();ctx.restore();
+}
+function inkLimb(a,b,w,fill,bend=0){
+ const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,c=bend*10;
+ ctx.beginPath();ctx.moveTo(a.x+nx*w*.7,a.y+ny*w*.7);
+ ctx.quadraticCurveTo((a.x+b.x)/2+nx*(w+c),(a.y+b.y)/2+ny*(w+c),b.x+nx*w*.48,b.y+ny*w*.48);
+ ctx.quadraticCurveTo(b.x+dx/len*8,b.y+dy/len*8,b.x-nx*w*.52,b.y-ny*w*.52);
+ ctx.quadraticCurveTo((a.x+b.x)/2-nx*(w*.8-c),(a.y+b.y)/2-ny*(w*.8-c),a.x-nx*w*.7,a.y-ny*w*.7);
+ ctx.quadraticCurveTo(a.x-dx/len*7,a.y-dy/len*7,a.x+nx*w*.7,a.y+ny*w*.7);
+ ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle='#090909';ctx.lineWidth=5;ctx.stroke();
+ inkStroke([[a.x+nx*w*.5+2,a.y+ny*w*.5+2],[(a.x+b.x)/2+nx*w*.8+2,(a.y+b.y)/2+ny*w*.8+2],[b.x+nx*w*.25,b.y+ny*w*.25]],'#b1a58f',1.5,.6);
+}
 function character(time){
- // Hierarchical FK pose driven by eased keyframe curves.
- const walk=clamp(time/4),stop=ease((time-7)/2),fear=ease((time-10)/1.2),run=ease((time-14)/1.3),phase=time*7.2*opts.motion;
+ const walk=clamp(time/4),stop=ease((time-7)/2),fear=ease((time-10)/1.2),phase=time*7.2*opts.motion;
  const x=time<8?mix(170,360,ease(time/8)):time<14?360:mix(360,120,ease((time-14)/4));
- const bob=(Math.abs(Math.sin(phase))*12*(1-stop)*(1-fear)+Math.sin(time*2)*3)*opts.motion;
- const root={x,y:865+bob},lean=(time>10&&time<14?-.18:time>=14?.24:0);
- ctx.save();ctx.translate(root.x,root.y);ctx.rotate(lean);
- // legs: hip -> knee -> ankle, two independent chains
+ const bob=(Math.abs(Math.sin(phase))*9*(1-stop)*(1-fear)+Math.sin(time*2)*3)*opts.motion;
+ ctx.save();ctx.translate(x,865+bob);ctx.rotate(time>10&&time<14?-.18:time>=14?.24:0);
  const stride=time<8?Math.sin(phase)*.48:time>14?Math.sin(phase*1.5)*.78:0;
- const leg=(side,ang)=>{const hip={x:side*22,y:12},knee={x:side*28+Math.sin(ang)*42,y:86+Math.cos(ang)*12},ankle={x:side*31+Math.sin(ang)*75,y:158+Math.max(0,Math.cos(ang))*12};limb(hip,knee,ankle,18,14);ellipse(ankle.x+side*12,ankle.y+6,29,14,'#111','#111',3);ellipse(ankle.x+side*12,ankle.y+2,23,8,'#e8dfce',null)};
+ const boot=(x,y,side)=>{ctx.beginPath();ctx.moveTo(x-side*12,y-8);ctx.quadraticCurveTo(x-side*25,y+5,x-side*17,y+18);ctx.quadraticCurveTo(x+3,y+29,x+side*34,y+17);ctx.quadraticCurveTo(x+side*42,y+7,x+side*25,y+2);ctx.quadraticCurveTo(x+side*8,y-4,x-side*12,y-8);ctx.closePath();ctx.fillStyle='#111';ctx.fill();ctx.strokeStyle='#050505';ctx.lineWidth=5;ctx.stroke();inkStroke([[x-side*8,y+8],[x+side*8,y+14],[x+side*24,y+11]],'#e7decd',2,.8)};
+ const leg=(side,ang)=>{const hip={x:side*20,y:10},knee={x:side*27+Math.sin(ang)*34,y:82+Math.cos(ang)*10},ankle={x:side*30+Math.sin(ang)*68,y:151+Math.max(0,Math.cos(ang))*10};inkLimb(hip,knee,18,'#252421',side*.2);inkLimb(knee,ankle,14,'#37342e',side*.1);boot(ankle.x+side*8,ankle.y+4,side)};
  leg(-1,stride);leg(1,-stride);
- // coat torso, waistcoat, folds
- ctx.beginPath();ctx.moveTo(-47,-145);ctx.quadraticCurveTo(-75,-70,-55,30);ctx.quadraticCurveTo(0,55,55,30);ctx.lineTo(47,-145);ctx.quadraticCurveTo(0,-178,-47,-145);ctx.closePath();ctx.fillStyle='#191919';ctx.fill();ctx.lineWidth=7;ctx.strokeStyle='#080808';ctx.stroke();
- ctx.beginPath();ctx.moveTo(-34,-143);ctx.quadraticCurveTo(0,-158,34,-143);ctx.lineTo(39,20);ctx.quadraticCurveTo(0,35,-39,20);ctx.closePath();ctx.fillStyle='#77736a';ctx.fill();
- path([[-34,-139],[-8,-95],[0,-73],[31,-139]],'#eee5d2',5);path([[34,-139],[8,-95],[0,-73],[-31,-139]],'#eee5d2',5);
- for(let y=-45;y<12;y+=22)ellipse(0,y,4,4,'#e8dfce',null);
- // arms with shoulder/elbow/wrist IK-like articulated chains
+ // Irregular coat silhouette: hand-drawn contours, not primitive geometry.
+ ctx.beginPath();ctx.moveTo(-42,-145);ctx.quadraticCurveTo(-66,-124,-62,-72);ctx.quadraticCurveTo(-73,-17,-58,31);ctx.quadraticCurveTo(-45,48,-30,31);ctx.quadraticCurveTo(-7,47,8,34);ctx.quadraticCurveTo(30,50,43,29);ctx.quadraticCurveTo(63,17,56,-39);ctx.quadraticCurveTo(67,-105,43,-145);ctx.quadraticCurveTo(18,-166,-3,-158);ctx.quadraticCurveTo(-26,-167,-42,-145);ctx.closePath();
+ ctx.fillStyle='#242321';ctx.fill();ctx.strokeStyle='#080808';ctx.lineWidth=7;ctx.lineJoin='round';ctx.stroke();
+ ctx.beginPath();ctx.moveTo(-27,-143);ctx.quadraticCurveTo(-8,-153,0,-145);ctx.quadraticCurveTo(12,-153,28,-140);ctx.quadraticCurveTo(33,-65,29,19);ctx.quadraticCurveTo(3,29,-29,17);ctx.quadraticCurveTo(-33,-58,-27,-143);ctx.closePath();ctx.fillStyle='#77736a';ctx.fill();ctx.strokeStyle='#111';ctx.lineWidth=3;ctx.stroke();
+ ctx.beginPath();ctx.moveTo(-37,-143);ctx.quadraticCurveTo(-21,-135,-8,-100);ctx.lineTo(0,-73);ctx.quadraticCurveTo(-21,-89,-37,-143);ctx.fillStyle='#e7dece';ctx.fill();ctx.strokeStyle='#111';ctx.lineWidth=4;ctx.stroke();
+ ctx.beginPath();ctx.moveTo(37,-143);ctx.quadraticCurveTo(21,-135,8,-100);ctx.lineTo(0,-73);ctx.quadraticCurveTo(21,-89,37,-143);ctx.fillStyle='#e7dece';ctx.fill();ctx.stroke();
+ inkStroke([[-50,-70],[-40,-48],[-45,-20]],'#aaa18f',2,.7);inkStroke([[48,-82],[39,-51],[45,-21]],'#aaa18f',2,.7);
+ for(let i=0;i<4;i++)inkStroke([[-23+i*12,-44+i*12],[-15+i*12,-39+i*12]],'#e4d8c2',1.5,.8);
+ for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,-42+i*21,2.5,0,Math.PI*2);ctx.fillStyle='#e8dfce';ctx.fill()}
+ // Articulated arms with tapered sleeves and oversized vintage cartoon gloves.
  const swing=Math.sin(phase+Math.PI)*.5*(1-stop)*(1-fear);
- const arm=(side,angle)=>{const shoulder={x:side*43,y:-128},elbow={x:side*(80+Math.sin(angle)*20),y:-76+Math.cos(angle)*12},wrist={x:side*(92+Math.sin(angle)*33),y:-18+Math.cos(angle)*18};limb(shoulder,elbow,wrist,17,13);ellipse(wrist.x,wrist.y+8,19,17,'#eee5d2','#111',5);for(let i=0;i<3;i++)path([[wrist.x+side*(i*7-7),wrist.y+7],[wrist.x+side*(i*7-7),wrist.y-8]],'#111',3)};
+ const arm=(side,ang)=>{const sh={x:side*42,y:-126},el={x:side*(76+Math.sin(ang)*17),y:-75+Math.cos(ang)*10},wr={x:side*(91+Math.sin(ang)*27),y:-17+Math.cos(ang)*16};inkLimb(sh,el,16,'#292824',side*.25);inkLimb(el,wr,12,'#36332d',side*.15);
+ ctx.beginPath();ctx.moveTo(wr.x-12,wr.y-5);ctx.quadraticCurveTo(wr.x-23,wr.y-18,wr.x-13,wr.y-26);ctx.quadraticCurveTo(wr.x-3,wr.y-31,wr.x+2,wr.y-18);ctx.quadraticCurveTo(wr.x+13,wr.y-31,wr.x+20,wr.y-20);ctx.quadraticCurveTo(wr.x+28,wr.y-7,wr.x+15,wr.y+8);ctx.quadraticCurveTo(wr.x+5,wr.y+17,wr.x-8,wr.y+9);ctx.quadraticCurveTo(wr.x-22,wr.y+7,wr.x-12,wr.y-5);ctx.closePath();ctx.fillStyle='#eee5d2';ctx.fill();ctx.strokeStyle='#111';ctx.lineWidth=4;ctx.stroke();inkStroke([[wr.x-8,wr.y-1],[wr.x+2,wr.y+3],[wr.x+11,wr.y-2]],'#8f8779',2,.8)};
  arm(-1,swing-fear*.8);arm(1,-swing+fear*.9);
- // neck, ears, head and hat
- ellipse(0,-169,18,22,'#e9e0cf','#111',5);ellipse(0,-225,59,67,'#e9e0cf','#111',7);ellipse(-55,-225,13,20,'#e9e0cf','#111',5);ellipse(55,-225,13,20,'#e9e0cf','#111',5);
- // swept hair and bowler
- ctx.beginPath();ctx.moveTo(-55,-265);ctx.quadraticCurveTo(-43,-322,5,-307);ctx.quadraticCurveTo(47,-320,57,-264);ctx.quadraticCurveTo(20,-284,0,-260);ctx.quadraticCurveTo(-28,-280,-55,-265);ctx.fillStyle='#141414';ctx.fill();
- ellipse(0,-286,48,9,'#171717','#080808',4);ctx.beginPath();ctx.moveTo(-34,-290);ctx.quadraticCurveTo(-32,-347,0,-350);ctx.quadraticCurveTo(36,-346,34,-290);ctx.closePath();ctx.fillStyle='#262626';ctx.fill();ctx.strokeStyle='#080808';ctx.lineWidth=5;ctx.stroke();
- // eyes change expression
- const blink=Math.pow(Math.max(0,Math.cos(time*1.7+1.1)),34),eyeOpen=Math.max(.12,1+fear*1.4-blink*.92),look=fear>.15?5:0;
- for(const side of [-1,1]){ellipse(side*20,-225,10,13*eyeOpen,'#fff8e8','#171615',3);ellipse(side*20+look,-224,4,Math.max(1,7*eyeOpen),'#111',null)}
- path([[-34,-247],[-15,-252-fear*5]],'#111',5);path([[15,-252-fear*5],[34,-247]],'#111',5);
- ellipse(0,-199,5,4,'#8b7563',null);
- if(fear>.35){ellipse(0,-183,8,13+fear*5,'#171615','#111',2);path([[-6,-177],[0,-174],[6,-177]],'#eee5d2',2)}
- else path([[-11,-184],[0,-180],[11,-184]],'#111',3);
- // coat seams, hatching and wind-driven tails
- for(let side of [-1,1])for(let i=0;i<4;i++)path([[side*(35+i*2),-60+i*9],[side*(27+i*2),-55+i*9]],'#a19a8a',2);
- const flutter=Math.sin(time*8)*7*(.25+walk*.75)*(1-fear);
- path([[-44,-35],[-62,-5-flutter],[-47,24]],'#080909',5);
- path([[44,-35],[62,-5+flutter],[47,24]],'#080909',5);
- // subtle ink hatching on hat and coat for a hand-printed cel look
- for(let i=0;i<5;i++){path([[-27+i*12,-294],[-22+i*12,-289]],'#8c877c',1.5);path([[-31+i*13,-30+i*9],[-24+i*13,-24+i*9]],'#aaa18e',1.3)}
+ // Asymmetrical face, jaw, ears and swept hair, drawn as inked contours.
+ ctx.beginPath();ctx.moveTo(-14,-173);ctx.quadraticCurveTo(-20,-195,-10,-202);ctx.quadraticCurveTo(12,-207,18,-185);ctx.lineTo(14,-158);ctx.quadraticCurveTo(0,-150,-14,-173);ctx.fillStyle='#d8cdb9';ctx.fill();ctx.strokeStyle='#111';ctx.lineWidth=4;ctx.stroke();
+ ctx.beginPath();ctx.moveTo(-51,-238);ctx.quadraticCurveTo(-62,-268,-39,-287);ctx.quadraticCurveTo(-20,-312,10,-301);ctx.quadraticCurveTo(43,-303,54,-273);ctx.quadraticCurveTo(67,-247,52,-214);ctx.quadraticCurveTo(46,-190,21,-177);ctx.quadraticCurveTo(-8,-166,-31,-185);ctx.quadraticCurveTo(-54,-205,-51,-238);ctx.closePath();ctx.fillStyle='#e9e0cf';ctx.fill();ctx.strokeStyle='#111';ctx.lineWidth=7;ctx.stroke();
+ inkStroke([[-48,-237],[-67,-245],[-66,-224],[-51,-215]],'#111',5);inkStroke([[49,-238],[65,-244],[64,-223],[51,-215]],'#111',5);
+ ctx.beginPath();ctx.moveTo(-52,-257);ctx.quadraticCurveTo(-61,-291,-32,-307);ctx.quadraticCurveTo(-9,-324,15,-308);ctx.quadraticCurveTo(49,-319,57,-280);ctx.quadraticCurveTo(66,-259,48,-245);ctx.quadraticCurveTo(35,-270,13,-264);ctx.quadraticCurveTo(-10,-252,-22,-269);ctx.quadraticCurveTo(-39,-249,-52,-257);ctx.fillStyle='#151515';ctx.fill();ctx.strokeStyle='#080808';ctx.lineWidth=5;ctx.stroke();
+ ctx.beginPath();ctx.moveTo(-43,-291);ctx.quadraticCurveTo(-37,-305,-15,-307);ctx.quadraticCurveTo(19,-315,43,-298);ctx.quadraticCurveTo(53,-291,49,-283);ctx.quadraticCurveTo(9,-291,-15,-284);ctx.quadraticCurveTo(-32,-281,-43,-291);ctx.fillStyle='#171717';ctx.fill();ctx.strokeStyle='#080808';ctx.lineWidth=4;ctx.stroke();
+ ctx.beginPath();ctx.moveTo(-32,-293);ctx.quadraticCurveTo(-37,-330,-13,-347);ctx.quadraticCurveTo(5,-358,24,-346);ctx.quadraticCurveTo(43,-329,34,-293);ctx.quadraticCurveTo(4,-300,-32,-293);ctx.fillStyle='#292825';ctx.fill();ctx.strokeStyle='#080808';ctx.lineWidth=5;ctx.stroke();
+ inkStroke([[-20,-330],[-8,-341],[8,-341],[20,-332]],'#777064',2,.6);
+ const blink=Math.pow(Math.max(0,Math.cos(time*1.7+1.1)),34),eyeH=Math.max(2,10*(1+fear*1.15)*(1-blink*.88)),look=fear>.15?5:0;
+ for(const side of [-1,1]){const ex=side*19,ey=-230;ctx.beginPath();ctx.moveTo(ex-9,ey);ctx.quadraticCurveTo(ex-5,ey-eyeH-4,ex+2,ey-eyeH);ctx.quadraticCurveTo(ex+12,ey-eyeH+1,ex+10,ey+2);ctx.quadraticCurveTo(ex+1,ey+7,ex-9,ey);ctx.fillStyle='#fff8e8';ctx.fill();ctx.strokeStyle='#171615';ctx.lineWidth=3;ctx.stroke();ctx.beginPath();ctx.ellipse(ex+look,ey,3.5,Math.max(1,eyeH*.48),0,0,Math.PI*2);ctx.fillStyle='#111';ctx.fill();inkStroke([[ex-12,ey-14-fear*5],[ex-2,ey-19-fear*6],[ex+10,ey-15-fear*4]],'#171615',4)}
+ inkStroke([[-5,-210],[0,-200],[5,-209]],'#8e7866',3);
+ if(fear>.35){ctx.beginPath();ctx.moveTo(-8,-190);ctx.quadraticCurveTo(-2,-202,7,-190);ctx.quadraticCurveTo(10,-176,0,-174);ctx.quadraticCurveTo(-10,-178,-8,-190);ctx.fillStyle='#211c1a';ctx.fill();ctx.strokeStyle='#111';ctx.lineWidth=3;ctx.stroke()}else inkStroke([[-10,-185],[-2,-181],[7,-184],[11,-188]],'#201c1a',3);
+ // Windblown coat tails, loose ink contours and dry-brush hatching.
+ const flutter=Math.sin(time*8)*8*(.25+walk*.75)*(1-fear);
+ inkStroke([[-44,-35],[-60,-9-flutter],[-53,20],[-39,30]],'#090909',5);inkStroke([[43,-35],[61,-8+flutter],[53,20],[40,30]],'#090909',5);
+ for(let i=0;i<8;i++){const hx=-34+i*9;inkStroke([[hx,-53+(i%3)*7],[hx+5,-44+(i%3)*7],[hx+2,-37+(i%3)*7]],'#b0a58f',1.4,.55)}
+ for(let i=0;i<6;i++)inkStroke([[-28+i*10,-285],[-23+i*10,-280]],'#9b9385',1.3,.55);
  ctx.restore();
 }
 function monster(time){
