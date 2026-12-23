@@ -88,8 +88,7 @@ jobs:
           const tag='<script src="ravox-horror-short.js" defer></script>';
           if(!html.includes(tag)){
             if(!html.includes('</body>')) throw new Error('No se encontró </body> para integrar el creador de Shorts.');
-            html=html.replace('</body>',tag+'\
-</body>');
+            html=html.replace('</body>',tag+'</body>');
             fs.writeFileSync(file,html);
             const cp=require('child_process');
             cp.execSync('git config user.name "github-actions[bot]"');
