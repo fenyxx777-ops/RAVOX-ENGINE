@@ -40,7 +40,7 @@ a{color:#e3c38f}code{color:#f2d8ad}
 <script type="module">
 const status=document.getElementById('status'),player=document.getElementById('player');
 try{
- const {definePlayerElement}=await import('https://cdn.jsdelivr.net/npm/@openbone/player@0.5.0/dist/index.js');
+ const {definePlayerElement}=await import('https://cdn.jsdelivr.net/npm/@openbone/player@0.4.21/dist/index.js');
  definePlayerElement();
  status.textContent='OpenBone Player cargado. Selecciona un proyecto .obone o .obonb.';
 }catch(error){status.textContent='No se pudo cargar OpenBone desde el CDN: '+error.message+'. Comprueba la conexión e inténtalo de nuevo.'}
