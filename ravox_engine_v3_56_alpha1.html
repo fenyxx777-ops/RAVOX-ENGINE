@@ -9658,5 +9658,23 @@ Object.assign(window,{openNoxRigLab,closeNoxRigLab,activateNoxSkeleton,restoreNo
 })();
 </script>
 
-</body>
+<script>
+  /* RAVOX_NOX_RIG_BUTTON_BINDING */
+  (() => {
+    const bind = () => {
+      const button = document.getElementById('noxRigBtn');
+      const modal = document.getElementById('noxRigLab');
+      if (!button || !modal || button.dataset.ravoxBound) return;
+      button.dataset.ravoxBound = 'true';
+      button.addEventListener('click', () => {
+        modal.classList.add('open');
+        modal.setAttribute('aria-hidden', 'false');
+        if (typeof window.openNoxRigLab === 'function') window.openNoxRigLab();
+      });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind, { once: true });
+    else bind();
+  })();
+  </script>
+  </body>
 </html>
