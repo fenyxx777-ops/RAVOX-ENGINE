@@ -1,6 +1,6 @@
 /* RAVOX ENGINE · Short de terror: NO MIRES DEBAJO DE LA CAMA
  * Escena 2D animada proceduralmente, subtítulos sincronizados y captura WebM.
- * No usa imágenes estáticas ni recursos externos.
+ * No usa imágenes estáticas ni recursos externos.\n * Secuencia integrada en el pipeline RAVOX.
  */
 (() => {
   'use strict';
