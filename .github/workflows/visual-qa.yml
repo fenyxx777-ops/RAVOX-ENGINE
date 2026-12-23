@@ -41,9 +41,13 @@ jobs:
           cp ravox-rigby2d.js .qa/ravox-visual-qa/ravox-rigby2d.js
           cp ravox-horror-short.js .qa/ravox-visual-qa/ravox-horror-short.js
           cp ravox_horror_short.html .qa/ravox-visual-qa/ravox_horror_short.html
+          cp ravox_creator_studio.html .qa/ravox-visual-qa/ravox_creator_studio.html
+          cp ravox-creator-studio.js .qa/ravox-visual-qa/ravox-creator-studio.js
           test -s .qa/ravox-visual-qa/ravox-rigby2d.js
           test -s .qa/ravox-visual-qa/ravox-horror-short.js
           test -s .qa/ravox-visual-qa/ravox_horror_short.html
+          test -s .qa/ravox-visual-qa/ravox_creator_studio.html
+          test -s .qa/ravox-visual-qa/ravox-creator-studio.js
 
       - name: Diagnosticar sintaxis JavaScript del HTML principal
         run: |
