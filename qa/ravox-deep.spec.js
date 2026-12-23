@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
-// Horror short E2E coverage is included below.\n// Production wrapper runs the complete vertical 9:16 animation.
+// Horror short E2E coverage is included below.
+// Production wrapper runs the complete vertical 9:16 animation.
 const fs = require('node:fs');
 
 test('RAVOX: diagnóstico de arranque del motor', async ({ page }) => {
@@ -246,7 +247,8 @@ test('RAVOX AI Pipeline: estructura, conexión simulada y exportación de proyec
   await page.locator('#exportProject').click();
   const download=await downloadPromise;
   expect(download.suggestedFilename()).toBe('ravox-project.json');
-});\n
+});
+
 test('RAVOX Pipeline: renderiza animatic vertical con cámara y subtítulos', async ({ page }) => {
   test.setTimeout(30000);
   await page.route('**/health', route => route.fulfill({json:{status:'ok',configured:true,features:{story:true,image:true,voice:true,auto_rig:false,lip_sync:false}}}));
