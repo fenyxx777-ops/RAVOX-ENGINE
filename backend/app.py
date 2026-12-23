@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import os
+from io import BytesIO
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
@@ -38,7 +39,8 @@ class StoryRequest(BaseModel):
 class ImageRequest(BaseModel):
     prompt: str = Field(min_length=10, max_length=4000)
     size: Literal["1024x1024", "1024x1536", "1536x1024"] = "1024x1536"
-    quality: Literal["low", "medium", "high"] = "high"\n    reference_image_base64: str | None = Field(default=None, max_length=18000000)
+    quality: Literal["low", "medium", "high"] = "high"
+    reference_image_base64: str | None = Field(default=None, max_length=18000000)
 
 class VoiceRequest(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
