@@ -203,6 +203,7 @@ test('RAVOX Foundry: crea personajes Rubber Hose con rig esquelético funcional'
   const before=await engine.locator('#actorSel option').count();
   await engine.getByRole('button',{name:/Mora · detective/}).click();
   await expect.poll(()=>engine.locator('#actorSel option').count()).toBe(before+1,{timeout:10000});
+  await expect(engine.locator('#ravox-foundry-status')).toContainText('Mora · detective',{timeout:10000});
   const actor=await page.frameLocator('#ravoxEngine').locator('body').evaluate(()=>{
     const s=window.__RAVOX__.getState(),a=s.project.actors[s.ui.selected];
     return {name:a.name,rig:a.characterPipeline?.rigType,status:a.characterPipeline?.status,costume:a.costume};
