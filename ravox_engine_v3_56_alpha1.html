@@ -9344,6 +9344,9 @@ function stopNoxRigTest(){noxRigState.playing=false;if(noxRigState.raf)cancelAni
 document.addEventListener('input',e=>{if(e.target&&/^nox(Head|ArmL|ArmR|LegL|LegR|Tail)$/.test(e.target.id)){syncNoxRigControls();drawNoxRigGuide();}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNoxRigLab();});
 
+// Expose handlers referenced by inline HTML onclick attributes.
+Object.assign(window,{openNoxRigLab,closeNoxRigLab,activateNoxSkeleton,restoreNoxIllustration,createNoxWalkCycle,toggleNoxFootLock,resetNoxRigPose,playNoxRigTest,stopNoxRigTest});
+
 })();
 </script>
 
