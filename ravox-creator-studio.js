@@ -18,6 +18,9 @@ function getDoc(){try{return frame.contentDocument}catch(e){return null}}
 function dispatch(el){el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
 function populate(){
  const d=getDoc();if(!d||!d.getElementById('actorSel'))return false;
+ const w=d.defaultView;
+ if(typeof w.toggleIllustratedDemo==='function')w.toggleIllustratedDemo(false);
+ const demoButton=d.getElementById('illustratedDemoBtn');if(demoButton)demoButton.hidden=true;
  const scene=d.getElementById('scene'),costume=d.getElementById('costumePreset');
  if(!scene||!costume)return false;
  const oldScene=scene.value||'forest',oldCostume=costume.value||'showman';
