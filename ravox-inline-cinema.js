@@ -118,7 +118,7 @@ function draw(t){
  const vg=c.createRadialGradient(480,270,120,480,270,610);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.68)');c.fillStyle=vg;c.fillRect(0,0,960,540);
 }
 function frame(now){if(!S.playing)return;const dt=Math.min(.06,(now-S.last)/1000||0);S.last=now;S.t=Math.min(S.duration,S.t+dt);draw(S.t);if(S.t>=S.duration){pause();return}S.raf=requestAnimationFrame(frame)}
-function pause(){S.playing=false;cancelAnimationFrame(S.raf);play.textContent='↻ Repetir animación'}
+function pause(){S.playing=false;cancelAnimationFrame(S.raf);play.disabled=false;play.textContent='↻ Repetir animación'}
 function start(){S.active=true;S.playing=true;S.t=0;S.last=performance.now();base.classList.add('ravoxCinemaHidden');canvas.classList.add('active');badge.classList.add('active');play.disabled=true;stop.disabled=false;draw(0);S.raf=requestAnimationFrame(frame)}
 function restore(){S.playing=false;S.active=false;cancelAnimationFrame(S.raf);canvas.classList.remove('active');badge.classList.remove('active');base.classList.remove('ravoxCinemaHidden');play.disabled=false;play.textContent='▶ Ver animación en pantalla';stop.disabled=true;S.t=0}
 play.addEventListener('click',()=>{if(S.active){S.t=0;S.playing=true;S.last=performance.now();play.disabled=true;S.raf=requestAnimationFrame(frame)}else start()});
