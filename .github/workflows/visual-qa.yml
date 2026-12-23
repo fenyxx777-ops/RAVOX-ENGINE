@@ -24,18 +24,28 @@ jobs:
           const fs = require('fs');
           const file = 'ravox_engine_v3_56_alpha1.html';
           let html = fs.readFileSync(file, 'utf8');
-          const needle = "document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNoxRigLab();});\n\n})();";
-          const patch = "document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNoxRigLab();});\n\n// Expose handlers referenced by inline HTML onclick attributes.\nObject.assign(window,{openNoxRigLab,closeNoxRigLab,activateNoxSkeleton,restoreNoxIllustration,createNoxWalkCycle,toggleNoxFootLock,resetNoxRigPose,playNoxRigTest,stopNoxRigTest});\n\n})();";
+          let changed = false;
+          const oldButton = `id="noxRigBtn" onclick="openNoxRigLab()"`;
+          const newButton = `id="noxRigBtn" type="button" onclick="document.getElementById('noxRigLab')?.classList.add('open');document.getElementById('noxRigLab')?.setAttribute('aria-hidden','false');window.openNoxRigLab?.()"`;
+          if (html.includes(oldButton)) {
+            html = html.replace(oldButton, newButton);
+            changed = true;
+          }
+          const needle = "document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNoxRigLab();});\\n\\n})();";
+          const patch = "document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNoxRigLab();});\\n\\n// Expose handlers referenced by inline HTML onclick attributes.\\nObject.assign(window,{openNoxRigLab,closeNoxRigLab,activateNoxSkeleton,restoreNoxIllustration,createNoxWalkCycle,toggleNoxFootLock,resetNoxRigPose,playNoxRigTest,stopNoxRigTest});\\n\\n})();";
           if (html.includes(needle)) {
             html = html.replace(needle, patch);
+            changed = true;
+          } else if (!html.includes('Object.assign(window,{openNoxRigLab,closeNoxRigLab')) {
+            throw new Error('No se encontró el punto de inserción para reparar los handlers de Nox.');
+          }
+          if (changed) {
             fs.writeFileSync(file, html);
             require('child_process').execSync('git config user.name "github-actions[bot]"');
             require('child_process').execSync('git config user.email "41898282+github-actions[bot]@users.noreply.github.com"');
             require('child_process').execSync('git add ' + file);
-            require('child_process').execSync('git commit -m "Fix Nox rig panel handlers"');
+            require('child_process').execSync('git commit -m "Make Nox rig panel open reliably"');
             require('child_process').execSync('git push origin HEAD:' + process.env.GITHUB_REF_NAME, {stdio:'inherit'});
-          } else if (!html.includes('Object.assign(window,{openNoxRigLab,closeNoxRigLab')) {
-            throw new Error('No se encontró el punto de inserción para reparar los handlers de Nox.');
           }
           NODE
 
