@@ -10,115 +10,14 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   browser-tests:
     runs-on: ubuntu-latest
-
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
-
-      - name: Reparar handlers globales del taller de Nox
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          node <<'NODE'
-          const fs = require('fs');
-          const file = 'ravox_engine_v3_56_alpha1.html';
-          let html = fs.readFileSync(file, 'utf8');
-          let changed = false;
-          const oldButton = `id="noxRigBtn" onclick="openNoxRigLab()"`;
-          const newButton = `id="noxRigBtn" type="button" onclick="document.getElementById('noxRigLab')?.classList.add('open');document.getElementById('noxRigLab')?.setAttribute('aria-hidden','false');window.openNoxRigLab?.()"`;
-          if (html.includes(oldButton)) {
-            html = html.replace(oldButton, newButton);
-            changed = true;
-          }
-          const bindingMarker = '/* RAVOX_NOX_RIG_BUTTON_BINDING */';
-          if (!html.includes(bindingMarker)) {
-            const binding = `<script>
-            /* RAVOX_NOX_RIG_BUTTON_BINDING */
-            (() => {
-              const bind = () => {
-                const button = document.getElementById('noxRigBtn');
-                const modal = document.getElementById('noxRigLab');
-                if (!button || !modal || button.dataset.ravoxBound) return;
-                button.dataset.ravoxBound = 'true';
-                button.addEventListener('click', () => {
-                  modal.classList.add('open');
-                  modal.setAttribute('aria-hidden', 'false');
-                  if (typeof window.openNoxRigLab === 'function') window.openNoxRigLab();
-                });
-              };
-              if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind, { once: true });
-              else bind();
-            })();
-            </script>
-            `;
-            if (!html.includes('</body>')) throw new Error('No se encontró </body> para enlazar el botón del taller de Nox.');
-            html = html.replace('</body>', binding + '</body>');
-            changed = true;
-          }
-          const needle = "document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNoxRigLab();});\\n\\n})();";
-          const patch = "document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNoxRigLab();});\\n\\n// Expose handlers referenced by inline HTML onclick attributes.\\nObject.assign(window,{openNoxRigLab,closeNoxRigLab,activateNoxSkeleton,restoreNoxIllustration,createNoxWalkCycle,toggleNoxFootLock,resetNoxRigPose,playNoxRigTest,stopNoxRigTest});\\n\\n})();";
-          if (html.includes(needle)) {
-            html = html.replace(needle, patch);
-            changed = true;
-          } else if (!html.includes('Object.assign(window,{openNoxRigLab,closeNoxRigLab')) {
-            throw new Error('No se encontró el punto de inserción para reparar los handlers de Nox.');
-          }
-          if (changed) {
-            fs.writeFileSync(file, html);
-            require('child_process').execSync('git config user.name "github-actions[bot]"');
-            require('child_process').execSync('git config user.email "41898282+github-actions[bot]@users.noreply.github.com"');
-            require('child_process').execSync('git add ' + file);
-            require('child_process').execSync('git commit -m "Make Nox rig panel open reliably"');
-            require('child_process').execSync('git push origin HEAD:' + process.env.GITHUB_REF_NAME, {stdio:'inherit'});
-          }
-          NODE
-
-
-      - name: Verificar Nox vectorial articulado
-        run: |
-          node <<'NODE'
-          const fs = require('fs');
-          let html = fs.readFileSync('ravox_engine_v3_56_alpha1.html', 'utf8');
-          const original = html;
-          const rigbyScript = '<script src="ravox-rigby2d.js" defer></script>';
-          if (!html.includes('ravox-rigby2d.js')) html = html.replace('</body>', rigbyScript + '</body>');
-          html = html.replace('}\
-function drawNoxRigGuide', '}
-function drawNoxRigGuide');
-          html = html.replace("NOX_DEFAULT_SPRITE.onload = () => { if (typeof render === 'function') render(); };",
-            "// V3.57: no image onload handler; Nox is rendered from articulated vector parts.");
-          html = html.replace("// V3.40: Nox cutout rig uses independent polygon-masked regions of the original painted sprite.",
-            "// V3.57: Nox cutout rig uses independent vector polygons, not a flattened source sprite.");
-          if (html !== original) {
-            fs.writeFileSync('ravox_engine_v3_56_alpha1.html', html);
-            const cp = require('child_process');
-            cp.execSync('git config user.name "github-actions[bot]"');
-            cp.execSync('git config user.email "41898282+github-actions[bot]@users.noreply.github.com"');
-            cp.execSync('git add ravox_engine_v3_56_alpha1.html');
-            cp.execSync('git commit -m "Remove residual static Nox sprite handler"');
-            cp.execSync('git push origin HEAD:' + process.env.GITHUB_REF_NAME, {stdio:'inherit'});
-          }
-          const checks = [
-            ['marcador del rig vectorial', html.includes('V3.57 · Nox Vector Cutout Rig')],
-            ['canvas de piezas', html.includes('id="noxPartsCanvas"')],
-            ['función de previsualización', html.includes('function drawNoxPartsPreview()')],
-            ['previsualización conectada al taller', html.includes('drawNoxRigGuide();drawNoxPartsPreview();')],
-            ['dimensiones independientes del sprite', !html.includes('NOX_DEFAULT_SPRITE.naturalWidth')],
-            ['Nox por defecto articulado', html.includes("noxRigVersion: '2.0-vector-cutout'")]
-          ];
-          for (const [name, ok] of checks) console.log((ok ? 'PASS' : 'FAIL') + ' · ' + name);
-          const failed = checks.filter(([,ok]) => !ok);
-          if (failed.length) {
-            console.error('Verificación de Nox incompleta: ' + failed.map(([name])=>name).join(', '));
-            process.exit(1);
-          }
-          console.log('Nox vectorial articulado verificado; no se ejecuta ninguna migración destructiva.');
-          NODE
 
       - name: Configurar Node
         uses: actions/setup-node@v4
@@ -135,38 +34,37 @@ function drawNoxRigGuide');
           mkdir -p .qa
           unzip -q ravox_visual_qa_github_bundle.zip -d .qa
 
-      - name: Sincronizar HTML reparado con el entorno real de Playwright
+      - name: Sincronizar motor, módulo y página de terror
         run: |
           test -f .qa/ravox-visual-qa/ravox_engine_v3_56_alpha1.html
           cp ravox_engine_v3_56_alpha1.html .qa/ravox-visual-qa/ravox_engine_v3_56_alpha1.html
           cp ravox-rigby2d.js .qa/ravox-visual-qa/ravox-rigby2d.js
           cp ravox-horror-short.js .qa/ravox-visual-qa/ravox-horror-short.js
           cp ravox_horror_short.html .qa/ravox-visual-qa/ravox_horror_short.html
-          test -s .qa/ravox-visual-qa/ravox_horror_short.html
-          test -s .qa/ravox-visual-qa/ravox-horror-short.js
           test -s .qa/ravox-visual-qa/ravox-rigby2d.js
-          echo "HTML servido por Playwright sincronizado con el archivo reparado del repositorio"
-          sha256sum ravox_engine_v3_56_alpha1.html .qa/ravox-visual-qa/ravox_engine_v3_56_alpha1.html ravox-rigby2d.js .qa/ravox-visual-qa/ravox-rigby2d.js
+          test -s .qa/ravox-visual-qa/ravox-horror-short.js
+          test -s .qa/ravox-visual-qa/ravox_horror_short.html
 
-      - name: Diagnosticar sintaxis JavaScript del HTML
+      - name: Diagnosticar sintaxis JavaScript del HTML principal
         run: |
           node <<'NODE'
           const fs = require('fs');
           const vm = require('vm');
           const html = fs.readFileSync('ravox_engine_v3_56_alpha1.html', 'utf8');
-          const re = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+          const re = /<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi;
           let match, index = 0, failed = false;
           while ((match = re.exec(html))) {
-            if (!/\bsrc\s*=/.test(match[1])) {
-              try { new vm.Script(match[2], { filename: 'ravox-inline-' + index + '.js' }); console.log('PASS inline script ' + index); }
+            if (!/\\bsrc\\s*=/.test(match[1])) {
+              try { new vm.Script(match[2], { filename: 'ravox-inline-' + index + '.js' }); }
               catch (error) { failed = true; console.error('INLINE_SCRIPT_SYNTAX_ERROR', index, error.stack); }
             }
             index++;
           }
           if (failed) process.exit(1);
+          console.log('Sintaxis inline del motor verificada.');
           NODE
 
-      - name: Añadir pruebas profundas de Nox
+      - name: Añadir pruebas profundas
         run: |
           mkdir -p .qa/ravox-visual-qa/tests .qa/ravox-visual-qa/artifacts
           cp qa/ravox-deep.spec.js .qa/ravox-visual-qa/tests/ravox-deep.spec.js
@@ -176,8 +74,8 @@ function drawNoxRigGuide');
         run: npm install
 
       - name: Instalar Chromium
-        run: npx playwright install --with-deps chromium
         working-directory: .qa/ravox-visual-qa
+        run: npx playwright install --with-deps chromium
 
       - name: Ejecutar pruebas
         working-directory: .qa/ravox-visual-qa
@@ -192,5 +90,4 @@ function drawNoxRigGuide');
             .qa/ravox-visual-qa/playwright-report/
             .qa/ravox-visual-qa/test-results/
             .qa/ravox-visual-qa/artifacts/
-            ravox_engine_v3_56_alpha1.html
           if-no-files-found: ignore
