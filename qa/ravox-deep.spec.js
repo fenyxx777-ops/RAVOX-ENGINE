@@ -136,7 +136,7 @@ test('RAVOX integra el runtime oficial Rigby2D y abre su panel', async ({ page }
 
 test('RAVOX: short de terror se anima, permite buscar y exportar WebM', async ({ page }) => {
   const errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
-  await page.goto('/ravox_engine_v3_56_alpha1.html');
+  await page.goto('/ravox_horror_short.html');
   await expect(page.locator('#ravoxHorrorBtn')).toBeVisible({timeout:10000});
   await page.locator('#ravoxHorrorBtn').click();
   await expect(page.locator('#ravoxHorrorPanel')).toHaveClass(/open/);
