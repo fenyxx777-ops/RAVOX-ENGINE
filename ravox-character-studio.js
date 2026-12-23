@@ -47,7 +47,7 @@ function render(c,{time=0,x=360,y=850,scale=1,expression=cfg.expression,view=cfg
  for(let i=0;i<5;i++)stroke(c,[[-23+i*9,-97+i*2],[-18+i*9,-92+i*2]],1.2);
  c.restore();
 }
-function mount(){const root=document.getElementById('noxConstructor');if(!root)return;const cv=root.querySelector('canvas'),cx=cv.getContext('2d');const draw=()=>{cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle='#17151a';cx.fillRect(0,0,cv.width,cv.height);cx.save();cx.translate(0,8);render(cx,{time:performance.now()/1000,x:180,y:365,scale:1.12,expression:cfg.expression,view:cfg.view,arm:cfg.arm,leg:cfg.leg,auto:cfg.auto});cx.restore();};let raf;const loop=()=>{draw();raf=requestAnimationFrame(loop)};loop();
+function mount(){const root=document.getElementById('noxConstructor');if(!root)return;const cv=root.querySelector('canvas'),cx=cv.getContext('2d');const draw=()=>{cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle='#17151a';cx.fillRect(0,0,cv.width,cv.height);cx.save();cx.translate(0,8);render(cx,{time:performance.now()/1000,x:180,y:310,scale:1.12,expression:cfg.expression,view:cfg.view,arm:cfg.arm,leg:cfg.leg,auto:cfg.auto});cx.restore();};let raf;const loop=()=>{draw();raf=requestAnimationFrame(loop)};loop();
  root.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{cfg.view=b.dataset.view;root.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x===b))}));
  root.querySelector('#noxExpression').addEventListener('change',e=>cfg.expression=e.target.value);
  root.querySelector('#noxArms').addEventListener('input',e=>{cfg.arm=Number(e.target.value)/100;cfg.auto=false});
