@@ -64,8 +64,9 @@ function installCharacterFoundry(){
   const before=w.__RAVOX__.getState().project.actors.length;
   add.click();
   const state=w.__RAVOX__.getState(),project=state.project;
-  if(project.actors.length!==before+1)return null;
-  const actor=project.actors[state.ui.selected]||project.actors[project.actors.length-1];
+  if(project.actors.length<=before)return null;
+  const actor=project.actors[project.actors.length-1];
+  state.ui.selected=project.actors.length-1;
   if(!actor)return null;
   actor.name=item.name;actor.costume=item.costume;actor.archetype=item.kind;actor.hatStyle=item.hat;
   actor.color=item.body;actor.accentColor=item.accent;actor.illustrationSkin=null;actor.riggedNox=false;
@@ -77,7 +78,6 @@ function installCharacterFoundry(){
   actor.characterPipeline=actor.characterPipeline||{};
   actor.characterPipeline.rigType='procedural-skeletal';actor.characterPipeline.status='renderer-driven';
   actor.characterPipeline.profile='rubber-hose-performance';
-  const selector=doc.getElementById('actorSel');if(selector){selector.value=String(actor.id);dispatch(selector);}
   if(typeof w.syncAllControls==='function')w.syncAllControls();
   if(typeof w.render==='function')w.render();
   const status=doc.getElementById('ravox-foundry-status');
