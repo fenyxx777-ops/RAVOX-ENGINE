@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0d11"><title>RAVOX · OpenBone Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d11;--panel:#171c25;--line:#343d4b;--gold:#d0ae79}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f0e8;font:14px/1.5 system-ui,sans-serif}
+header{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center}
+.brand{font-weight:900;letter-spacing:.16em}.brand small{display:block;color:var(--gold);font-size:10px}
+main{max-width:1100px;margin:auto;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.stage{width:min(100%,520px);aspect-ratio:9/16;margin:auto;background:#101319;border:1px solid #4a5260;border-radius:8px;overflow:hidden}
+openbone-player{display:block;width:100%;height:100%}
+h2{font-size:13px;letter-spacing:.1em;color:var(--gold);margin:0 0 10px}
+p{color:#c5c9d0;font-size:12px}button,label.upload{display:inline-block;border:1px solid #6c5940;background:#403321;color:#fff2d8;border-radius:8px;padding:10px 12px;font-weight:700;cursor:pointer}
+input[type=file]{display:none}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#status{font-size:12px;color:#d9c49d;overflow-wrap:anywhere}.muted{color:#929ba8}
+a{color:#e3c38f}code{color:#f2d8ad}
+@media(max-width:760px){main{grid-template-columns:1fr;padding:9px}header{padding:12px}.panel{padding:11px}}
+</style>
+</head>
+<body>
+<header><div class="brand">RAVOX ENGINE<small>OPENBONE · SKELETAL ANIMATION BRIDGE</small></div><a href="ravox_production.html">← Volver al Studio</a></header>
+<main>
+<section class="panel">
+<h2>VISOR DE ANIMACIÓN 2D ARTICULADA</h2>
+<div class="stage"><openbone-player id="player" fit="contain" renderer="webgl" autoplay="true" audio="off"></openbone-player></div>
+<div class="row"><label class="upload" for="project">Abrir proyecto .obone / .obonb</label><input id="project" type="file" accept=".obone,.obonb,application/json,application/octet-stream"><button id="play">▶ Reproducir</button><button id="pause">Ⅱ Pausar</button><button id="mute">Activar / silenciar audio</button></div>
+<p id="status" role="status">Esperando un proyecto OpenBone. Los archivos se procesan localmente en el navegador.</p>
+</section>
+<aside class="panel">
+<h2>PUENTE DE PRODUCCIÓN</h2>
+<p>Este módulo incorpora el reproductor real de OpenBone: animación por huesos, meshes, deformaciones, state machines y audio cuando el proyecto los contiene.</p>
+<p><b>Flujo previsto para RAVOX:</b><br>1. Ilustración original por capas.<br>2. Separación y limpieza de piezas.<br>3. Rig con huesos, pesos e IK.<br>4. Animaciones y expresiones.<br>5. Voz, sincronización labial y mezcla.<br>6. Exportación vertical para Shorts/Reels.</p>
+<p class="muted">Esta página es el puente de reproducción e importación. No genera por sí sola ilustraciones ni rigs automáticos; esos pasos requieren integrar el flujo de creación y autorigging.</p>
+<p>Motor: <a href="https://github.com/UXCentury/open-bone" target="_blank" rel="noopener">OpenBone · MIT</a></p>
+</aside>
+</main>
+<script type="module">
+const status=document.getElementById('status'),player=document.getElementById('player');
+try{
+ const {definePlayerElement}=await import('https://cdn.jsdelivr.net/npm/@openbone/player@0.5.0/dist/index.js');
+ definePlayerElement();
+ status.textContent='OpenBone Player cargado. Selecciona un proyecto .obone o .obonb.';
+}catch(error){status.textContent='No se pudo cargar OpenBone desde el CDN: '+error.message+'. Comprueba la conexión e inténtalo de nuevo.'}
+let currentUrl=null;
+document.getElementById('project').addEventListener('change',event=>{
+ const file=event.target.files?.[0];if(!file)return;
+ if(!/\.(obone|obonb)$/i.test(file.name)){status.textContent='Formato no válido. Selecciona .obone o .obonb.';return}
+ if(currentUrl)URL.revokeObjectURL(currentUrl);
+ currentUrl=URL.createObjectURL(file);player.setAttribute('src',currentUrl);
+ status.textContent='Cargando '+file.name+' ('+(file.size/1024).toFixed(1)+' KB)…';
+ player.addEventListener('openbone-load',()=>status.textContent='Proyecto cargado: '+file.name,{once:true});
+});
+document.getElementById('play').addEventListener('click',()=>player.play());
+document.getElementById('pause').addEventListener('click',()=>player.pause());
+document.getElementById('mute').addEventListener('click',()=>{player.setMuted(false)});
+window.addEventListener('beforeunload',()=>{if(currentUrl)URL.revokeObjectURL(currentUrl)});
+</script>
+</body></html>
