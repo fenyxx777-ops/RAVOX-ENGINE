@@ -108,3 +108,26 @@ test('Nox: activar el rig cambia al render articulado y genera keyframes', async
 
   expect(pageErrors).toEqual([]);
 });
+
+
+test('RAVOX integra el runtime oficial Rigby2D y abre su panel', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.stack || error.message));
+  await page.goto('/ravox_engine_v3_56_alpha1.html');
+  await expect(page.locator('#ravoxRigbyBtn')).toBeVisible({ timeout: 10000 });
+  await page.locator('#ravoxRigbyBtn').click();
+  await expect(page.locator('#ravoxRigbyPanel')).toHaveClass(/open/);
+  await page.locator('#rbInit').click();
+  await expect.poll(() => page.evaluate(() => window.RAVOX_RIGBY2D?.status), { timeout: 30000 }).toBe('ready');
+  const runtime = await page.evaluate(() => ({
+    name: window.RAVOX_RIGBY2D?.name,
+    revision: window.RAVOX_RIGBY2D?.upstreamRevision,
+    state: window.RAVOX_RIGBY2D?.status,
+    controls: ['rbJson','rbAtlas','rbImages','rbAnimation','rbPlay','rbStop'].every(id => !!document.getElementById(id))
+  }));
+  expect(runtime.name).toBe('Rigby2D');
+  expect(runtime.state).toBe('ready');
+  expect(runtime.controls).toBe(true);
+  expect(runtime.revision).toMatch(/^681c1a4/);
+  expect(errors).toEqual([]);
+});
