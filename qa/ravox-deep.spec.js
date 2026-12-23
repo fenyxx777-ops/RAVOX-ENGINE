@@ -1,8 +1,31 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('node:fs');
 
+test('RAVOX: diagnóstico de arranque del motor', async ({ page }) => {
+  fs.mkdirSync('artifacts', { recursive: true });
+  const errors = [];
+  page.on('pageerror', error => errors.push('PAGEERROR: ' + error.stack));
+  page.on('console', message => { if (message.type() === 'error') errors.push('CONSOLE: ' + message.text()); });
+  await page.goto('/ravox_engine_v3_56_alpha1.html');
+  await page.waitForTimeout(1500);
+  const runtime = await page.evaluate(() => ({
+    title: document.title,
+    readyState: document.readyState,
+    ravoxApi: typeof window.__RAVOX__,
+    globals: Object.keys(window).filter(key => /ravox|render|scene/i.test(key)).slice(0,100),
+    canvases: [...document.querySelectorAll('canvas')].map(canvas => ({id:canvas.id,width:canvas.width,height:canvas.height,visible:!!(canvas.offsetWidth||canvas.offsetHeight)})),
+    scripts: [...document.scripts].map((script,index)=>({index,src:script.src||'inline',length:script.textContent.length}))
+  }));
+  console.log('RAVOX_BOOT_DIAGNOSTIC', JSON.stringify({runtime,errors}));
+  await page.screenshot({path:'artifacts/runtime-boot.png',fullPage:true});
+  expect(runtime.ravoxApi, 'El motor debe exponer window.__RAVOX__; errores: '+errors.join(' | ')).not.toBe('undefined');
+});
+
 test('Nox: el taller de rigging se abre y muestra su guía', async ({ page }) => {
   fs.mkdirSync('artifacts', { recursive: true });
+  const earlyErrors = [];
+  page.on('pageerror', error => earlyErrors.push('PAGEERROR: ' + error.stack));
+  page.on('console', message => { if (message.type() === 'error') earlyErrors.push('CONSOLE: ' + message.text()); });
   await page.goto('/ravox_engine_v3_56_alpha1.html');
   await expect(page.locator('#noxRigBtn')).toBeVisible();
   const browserDiagnostics = [];
@@ -34,7 +57,8 @@ test('Nox: el taller de rigging se abre y muestra su guía', async ({ page }) =>
 test('Nox: activar el rig cambia al render articulado y genera keyframes', async ({ page }) => {
   fs.mkdirSync('artifacts', { recursive: true });
   const pageErrors = [];
-  page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('pageerror', error => pageErrors.push(error.stack || error.message));
+  page.on('console', message => { if (message.type() === 'error') pageErrors.push('CONSOLE: '+message.text()); });
 
   await page.goto('/ravox_engine_v3_56_alpha1.html');
   const initial = await page.evaluate(() => {
