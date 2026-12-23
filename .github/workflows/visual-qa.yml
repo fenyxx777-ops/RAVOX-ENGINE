@@ -1,0 +1,52 @@
+name: RAVOX Visual QA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  browser-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Extraer paquete QA
+        run: |
+          mkdir -p .qa
+          unzip -q ravox_visual_qa_github_bundle.zip -d .qa
+
+      - name: Instalar dependencias
+        working-directory: .qa/ravox-visual-qa
+        run: npm install
+
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: .qa/ravox-visual-qa
+
+      - name: Ejecutar pruebas
+        working-directory: .qa/ravox-visual-qa
+        run: npx playwright test
+
+      - name: Guardar resultados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ravox-visual-qa-results
+          path: |
+            .qa/ravox-visual-qa/playwright-report/
+            .qa/ravox-visual-qa/test-results/
+            .qa/ravox-visual-qa/artifacts/
+          if-no-files-found: ignore
