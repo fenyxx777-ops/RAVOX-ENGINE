@@ -133,8 +133,10 @@ jobs:
         run: |
           test -f .qa/ravox-visual-qa/ravox_engine_v3_56_alpha1.html
           cp ravox_engine_v3_56_alpha1.html .qa/ravox-visual-qa/ravox_engine_v3_56_alpha1.html
+          cp ravox-rigby2d.js .qa/ravox-visual-qa/ravox-rigby2d.js
+          test -s .qa/ravox-visual-qa/ravox-rigby2d.js
           echo "HTML servido por Playwright sincronizado con el archivo reparado del repositorio"
-          sha256sum ravox_engine_v3_56_alpha1.html .qa/ravox-visual-qa/ravox_engine_v3_56_alpha1.html
+          sha256sum ravox_engine_v3_56_alpha1.html .qa/ravox-visual-qa/ravox_engine_v3_56_alpha1.html ravox-rigby2d.js .qa/ravox-visual-qa/ravox-rigby2d.js
 
       - name: Diagnosticar sintaxis JavaScript del HTML
         run: |
