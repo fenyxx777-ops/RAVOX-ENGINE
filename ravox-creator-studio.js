@@ -28,6 +28,10 @@ function populate(){
  const lib=d.querySelector('.ravox-world-library');
  if(lib){const p=lib.querySelector('.small');if(p)p.textContent='10 escenarios disponibles. Selecciona el mundo y combina sus elementos con cámara, niebla, luz, lluvia, partículas y capas de profundidad.';}
  const art=d.getElementById('artPreset');
+ if(art){
+  const labels={vintage1928:'Rubber Hose clásico · 1928–1930',cultInspired:'Fantasía ilustrada oscura · RAVOX',ravoxHybrid:'RAVOX Hybrid · cartoon fantástico'};
+  for(const option of art.options)if(labels[option.value])option.textContent=labels[option.value];
+ }
  const artNote=d.querySelector('#left-art .small');
  if(artNote)artNote.textContent='Estilos oficiales RAVOX: Rubber Hose clásico 1928–30, fantasía ilustrada oscura y RAVOX Hybrid. Los perfiles se guardan y pueden reutilizarse.';
  const badge=d.getElementById('characterPipelineStatus');
