@@ -1,6 +1,7 @@
 import unittest
+from types import SimpleNamespace
 
-from agents import validate_story, _parse_json, REQUESTED_AGENTS, ROLE_BRIEF
+from agents import validate_story, _parse_json, _response_text, REQUESTED_AGENTS, ROLE_BRIEF
 
 
 class AgentValidationTests(unittest.TestCase):
@@ -27,6 +28,45 @@ class AgentValidationTests(unittest.TestCase):
         for role in REQUESTED_AGENTS:
             self.assertIn(f"/root/{role}", ROLE_BRIEF)
 
+    def test_response_text_uses_only_coordinator_final_answer(self):
+        def message(agent_name, content):
+            return SimpleNamespace(
+                type="message",
+                phase="final_answer",
+                agent=SimpleNamespace(agent_name=agent_name),
+                content=[SimpleNamespace(type="output_text", text=content)],
+            )
+
+        response = SimpleNamespace(output=[
+            message("/root/character_designer", "Esto no es el JSON final del equipo."),
+            message("/root/rigging_engineer", "Tampoco debe concatenarse."),
+            message("/root", '{"title":"Respuesta coordinada"}'),
+        ])
+        self.assertEqual(_response_text(response), '{"title":"Respuesta coordinada"}')
+
+    def test_response_text_fails_when_root_final_answer_is_missing(self):
+        response = SimpleNamespace(output=[
+            SimpleNamespace(
+                type="message",
+                phase="final_answer",
+                agent=SimpleNamespace(agent_name="/root/art_director"),
+                content=[SimpleNamespace(type="output_text", text="Solo respuesta del especialista.")],
+            )
+        ])
+        with self.assertRaisesRegex(ValueError, "/root"):
+            _response_text(response)
+
+    def test_response_text_supports_untagged_legacy_responses(self):
+        response = SimpleNamespace(output=[
+            SimpleNamespace(
+                type="message",
+                phase="final_answer",
+                agent=None,
+                content=[SimpleNamespace(type="output_text", text='{"title":"Formato anterior"}')],
+            )
+        ])
+        self.assertEqual(_response_text(response), '{"title":"Formato anterior"}')
+
     def test_valid_story_passes(self):
         validate_story(self.story, self.request)
 
@@ -41,7 +81,7 @@ class AgentValidationTests(unittest.TestCase):
             validate_story(self.story, self.request)
 
     def test_json_parser_handles_fenced_response(self):
-        parsed = _parse_json('{"title":"A","parts":[]}')
+        parsed = _parse_json('\\`\\`\\`json\\n{"title":"A","parts":[]}\\n\\`\\`\\`')
         self.assertEqual(parsed["title"], "A")
 
 

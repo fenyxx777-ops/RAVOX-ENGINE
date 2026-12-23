@@ -18,8 +18,12 @@ MODEL_DEFAULT = "gpt-6.2-sol"
 
 ROLE_BRIEF = """
 Eres el coordinador raíz de preproducción de un estudio profesional de animación.
-DEBES delegar y esperar respuestas de seis subagentes independientes. Usa estas
-rutas/nombres exactos para facilitar la trazabilidad:
+OBLIGATORIO: utiliza la acción hospedada `spawn_agent` para crear los seis
+subagentes independientes indicados abajo, con las rutas/nombres exactos.
+Puedes mantener como máximo tres activos simultáneamente: inicia tres, deja
+que terminen o libera capacidad, inicia los restantes y utiliza `wait_agent`
+hasta recibir el resultado de los seis. No sustituyas delegación real por una
+lista de tareas escrita por el coordinador.
 1) /root/narrative_architect: argumento original, arcos, ritmo, diálogos,
    continuidad entre episodios y ganchos finales.
 2) /root/character_designer: protagonista y reparto; silueta, proporciones,
@@ -154,20 +158,45 @@ def provider_status() -> dict[str, Any]:
 
 
 def _response_text(response: Any) -> str:
-    text = getattr(response, "output_text", None)
-    if text:
-        return text.strip()
-    pieces: list[str] = []
+    """Return only the coordinator's final answer, never concatenate subagent drafts."""
+    root_pieces: list[str] = []
+    untagged_pieces: list[str] = []
+    agent_metadata_seen = False
+
     for item in getattr(response, "output", []) or []:
         if getattr(item, "type", None) != "message":
             continue
         phase = getattr(item, "phase", None)
         if phase not in (None, "final_answer"):
             continue
+
+        agent = getattr(item, "agent", None)
+        agent_name = getattr(agent, "agent_name", None) if agent else None
+        if agent is not None:
+            agent_metadata_seen = True
+
+        target = root_pieces if agent_name == "/root" else None
+        if target is None and agent_name is None:
+            target = untagged_pieces
+        if target is None:
+            continue
+
         for part in getattr(item, "content", []) or []:
             if getattr(part, "type", None) == "output_text":
-                pieces.append(getattr(part, "text", ""))
-    return "\n".join(pieces).strip()
+                target.append(getattr(part, "text", ""))
+
+    if root_pieces:
+        return "\n".join(root_pieces).strip()
+    if agent_metadata_seen:
+        raise ValueError("La respuesta Multi-agent no contiene el mensaje final del coordinador /root.")
+    if untagged_pieces:
+        return "\n".join(untagged_pieces).strip()
+
+    # Compatibility fallback for SDK response shapes without output-item metadata.
+    fallback = getattr(response, "output_text", None)
+    if fallback:
+        return str(fallback).strip()
+    raise ValueError("La respuesta del proveedor no contiene texto final del coordinador.")
 
 
 def _observed_agents(response: Any) -> list[str]:

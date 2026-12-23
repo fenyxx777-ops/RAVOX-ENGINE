@@ -26,7 +26,7 @@ button.secondary{background:#222b38;border-color:#465366;color:#e7edf6}button.pr
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.scene-list{display:grid;gap:10px}.scene{border:1px solid #3a4656;background:#101721;border-radius:10px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:12px}
 .scene h3{margin:0 0 5px;font-size:14px}.scene img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:7px;background:#080b10;border:1px solid #394556}.scene .meta{font-size:11px;color:var(--muted)}
 .preview{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.preview img{width:92px;height:124px;object-fit:cover;border:1px solid #455164;border-radius:8px}.asset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:9px}.asset{background:#101721;border:1px solid #394556;border-radius:8px;padding:7px;min-width:0}.asset img{width:100%;aspect-ratio:1;object-fit:contain;background:#090d13}.asset audio{width:100%;height:30px}.asset small{display:block;overflow-wrap:anywhere;color:var(--muted)}
-.badge{display:inline-block;border:1px solid #566274;border-radius:99px;padding:3px 8px;font-size:10px;color:#d9c59f;margin:2px}.spec-details{margin:9px 0;border:1px solid #394657;border-radius:8px;background:#101721;padding:10px}.spec-details summary{cursor:pointer;color:var(--gold);font-weight:750}.spec-details pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;background:#090d13;padding:10px;border-radius:7px;font-size:11px;color:#d6dde7}
+.badge{display:inline-block;border:1px solid #566274;border-radius:99px;padding:3px 8px;font-size:10px;color:#d9c59f;margin:2px}.spec-details{margin:9px 0;border:1px solid #394657;border-radius:8px;background:#101721;padding:10px}.spec-details summary{cursor:pointer;color:var(--gold);font-weight:750}.spec-details pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;background:#090d13;padding:10px;border-radius:7px;font-size:11px;color:#d6dde7}.plan-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.plan-card{background:#101721;border:1px solid #394657;border-radius:10px;padding:12px;min-width:0}.plan-card h3{margin:0 0 10px;color:var(--gold);font-size:13px;letter-spacing:.04em}.plan-fields{display:grid;gap:8px}.plan-field{border-top:1px solid #293443;padding-top:7px;min-width:0}.plan-field>b{font-size:11px;color:#f4e6c8}.plan-copy{margin:5px 0 0;color:#d5dce6;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}.plan-list{margin:6px 0 0;padding-left:19px;color:#d5dce6;font-size:12px}.plan-list li{margin:4px 0}.plan-raw{margin-top:10px}@media(max-width:900px){.plan-cards{grid-template-columns:1fr}}
 footer{max-width:1440px;margin:auto;padding:0 18px 24px;color:#7f8998;font-size:11px}
 @media(max-width:900px){main{grid-template-columns:1fr;padding:10px}aside{position:static}.tabs{grid-template-columns:repeat(3,1fr)}.tabs button{text-align:center;padding:7px 4px;font-size:11px}}
 @media(max-width:600px){.grid2{grid-template-columns:1fr}.scene{grid-template-columns:1fr}.scene img{max-width:220px}.brand{font-size:12px}header{padding:10px}}
@@ -90,6 +90,20 @@ async function generateCharacter(){
 $('generateCharacter').addEventListener('click',generateCharacter);
 
 $('generateStory').addEventListener('click',async()=>{const btn=$('generateStory');btn.disabled=true;status('storyStatus','Generando guion y storyboard con IA…');try{const data=await api('/api/v1/storyboard',{premise:$('premise').value,genre:$('genre').value,parts:Number($('parts').value),seconds_per_part:Number($('duration').value),style:$('artStyle').value,language:'es'});if(!Array.isArray(data.parts))throw new Error('El proveedor devolvió un guion sin estructura de partes.');state.story=data;renderStory();renderSceneArt();status('storyStatus','Storyboard generado: '+data.parts.length+' parte(s). Revisa continuidad y prompts antes de producir.','good')}catch(e){status('storyStatus',e.message,'bad')}finally{btn.disabled=false}});
+function prettyPlanLabel(key){return String(key).replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/[_-]/g,' ').replace(/\\b[a-z]/g,c=>c.toUpperCase())}
+function formatPlanValue(value,depth=0){
+ if(value===null||value===undefined||value==='')return '<p class="plan-copy">No especificado.</p>';
+ if(Array.isArray(value)){
+  if(!value.length)return '<p class="plan-copy">Sin elementos.</p>';
+  return '<ul class="plan-list">'+value.map(item=>'<li>'+formatPlanValue(item,depth+1)+'</li>').join('')+'</ul>';
+ }
+ if(typeof value==='object'){
+  if(depth>4)return '<pre>'+escapeHtml(JSON.stringify(value,null,2))+'</pre>';
+  return '<div class="plan-fields">'+Object.entries(value).map(([key,item])=>'<div class="plan-field"><b>'+escapeHtml(prettyPlanLabel(key))+'</b>'+formatPlanValue(item,depth+1)+'</div>').join('')+'</div>';
+ }
+ if(typeof value==='boolean')return '<p class="plan-copy">'+(value?'Sí':'No')+'</p>';
+ return '<p class="plan-copy">'+escapeHtml(value)+'</p>';
+}
 function renderStory(){
  const d=state.story;if(!d)return;
  const parts=(d.parts||[]).map((part,i)=>'<div class="step"><b>PARTE '+(i+1)+' · '+escapeHtml(part.title||'')+'</b><span>'+escapeHtml(part.hook||'')+'</span><p>'+((part.scenes||[]).length)+' escenas · '+(part.scenes||[]).reduce((sum,scene)=>sum+Number(scene.duration||0),0)+' s aprox.</p></div>').join('');
@@ -100,9 +114,10 @@ function renderStory(){
   ['Plan de animación',d.animation_plan],
   ['Plan de voz y lip-sync',d.voice_lipsync_plan],
   ['Revisión de calidad',d.quality_review]
- ].filter(([,value])=>value&&Object.keys(value).length);
- const details=blocks.map(([title,value])=>'<details class="spec-details"><summary>'+escapeHtml(title)+'</summary><pre>'+escapeHtml(JSON.stringify(value,null,2))+'</pre></details>').join('');
- $('storyOutput').innerHTML='<h2>'+escapeHtml(d.title||'Historia generada')+'</h2><p>'+escapeHtml(d.logline||'')+'</p>'+parts+'<p class="hint">'+escapeHtml(d.continuity_bible||'')+'</p>'+details;
+ ].filter(([,value])=>value&&typeof value==='object'&&Object.keys(value).length);
+ const cards=blocks.map(([title,value])=>'<article class="plan-card" data-plan-card><h3>'+escapeHtml(title)+'</h3>'+formatPlanValue(value)+'</article>').join('');
+ const raw=blocks.map(([title,value])=>'<details class="spec-details"><summary>JSON técnico · '+escapeHtml(title)+'</summary><pre>'+escapeHtml(JSON.stringify(value,null,2))+'</pre></details>').join('');
+ $('storyOutput').innerHTML='<h2>'+escapeHtml(d.title||'Historia generada')+'</h2><p>'+escapeHtml(d.logline||'')+'</p>'+parts+'<p class="hint">'+escapeHtml(d.continuity_bible||'')+'</p><div class="plan-cards">'+cards+'</div><div class="plan-raw">'+raw+'</div>';
 }
 async function generateAgentStory(){
  const btn=$('generateAgentStory');btn.disabled=true;
@@ -115,8 +130,14 @@ async function generateAgentStory(){
   if(!result.story||!Array.isArray(result.story.parts))throw new Error('El equipo no devolvió un storyboard válido.');
   state.story=result.story;state.agentReport=result.agent_report||null;if(result.story.character_bible?.character_sheet_prompt)$('characterBrief').value=result.story.character_bible.character_sheet_prompt;renderStory();renderSceneArt();
   const report=result.agent_report||{};
-  status('agentStatus','Preproducción completada · proveedor '+(report.provider||'desconocido')+' · modelo '+(report.model||'—')+' · '+(report.observed_agent_paths?.length||0)+' subagente(s) identificados en la traza. '+(report.note||''),'good');
-  status('storyStatus','Storyboard sintetizado por el equipo IA. Revisa el resultado antes de generar recursos.','good');
+  const observed=Array.isArray(report.observed_agent_paths)?report.observed_agent_paths:[];
+  const expected=Array.isArray(report.requested_roles)&&report.requested_roles.length?report.requested_roles:['narrative_architect','character_designer','art_director','rigging_engineer','animation_supervisor','voice_lipsync_engineer'];
+  const confirmed=expected.filter(role=>observed.some(path=>String(path).split('/').filter(Boolean).pop()===role));
+  const missing=expected.filter(role=>!confirmed.includes(role));
+  const complete=expected.length>0&&missing.length===0&&report.delegation_trace_available===true;
+  const traceMessage='Preproducción devuelta · proveedor '+(report.provider||'desconocido')+' · modelo '+(report.model||'—')+' · '+observed.length+' subagente(s) identificados ('+confirmed.length+'/'+expected.length+' roles confirmados).';
+  status('agentStatus',traceMessage+(complete?' Los seis especialistas aparecen en la traza.':(' Delegación incompleta o no verificable; faltan: '+(missing.length?missing.join(', '):'trazas de ejecución')+'. '+(report.note||''))),complete?'good':'bad');
+  status('storyStatus','Storyboard sintetizado. Revisa la continuidad y los planes antes de generar recursos.','good');
  }catch(e){status('agentStatus',e.message,'bad')}finally{btn.disabled=false}
 }
 $('generateAgentStory').addEventListener('click',generateAgentStory);

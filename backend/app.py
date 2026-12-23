@@ -72,12 +72,23 @@ class VoiceRequest(BaseModel):
 
 @app.get("/health")
 def health():
+    configured = bool(os.getenv("OPENAI_API_KEY"))
     return {
         "status": "ok",
         "version": APP_VERSION,
-        "configured": bool(os.getenv("OPENAI_API_KEY")),
+        "configured": configured,
         "auth_required": bool(os.getenv("RAVOX_ACCESS_TOKEN")),
-        "features": {"story": True, "image": True, "voice": True, "character_design": True, "scene_reference": True, "lip_sync": False, "auto_rig": False, "agents": bool(os.getenv("OPENAI_API_KEY")), "multi_agent_beta": bool(os.getenv("OPENAI_API_KEY"))},
+        "features": {
+            "story": configured,
+            "image": configured,
+            "voice": configured,
+            "character_design": configured,
+            "scene_reference": configured,
+            "agents": configured,
+            "multi_agent_beta": configured,
+            "lip_sync": False,
+            "auto_rig": False,
+        },
     }
 
 @app.post("/api/v1/storyboard", dependencies=[Depends(authorize)])
@@ -201,8 +212,7 @@ async def generate_voice(body: VoiceRequest):
                     response={"output_modalities": ["audio"]}
                 )
                 async with asyncio.timeout(120):
-                    while True:
-                        event = await connection.recv()
+                    async for event in connection:
                         if event.type == "error":
                             raise RuntimeError(str(event.error))
                         if event.type == "response.output_audio.delta":
@@ -213,6 +223,8 @@ async def generate_voice(body: VoiceRequest):
                                     f"La generación de voz terminó con estado {event.response.status}."
                                 )
                             break
+                    else:
+                        raise RuntimeError("La conexión Realtime se cerró antes de response.done.")
         pcm = b"".join(chunks)
         if not pcm:
             raise RuntimeError("El modelo no devolvió audio.")

@@ -241,6 +241,8 @@ test('RAVOX AI Pipeline: estructura, conexión simulada y exportación de proyec
   await expect(page.locator('#storyOutput')).toContainText('Agentes RAVOX');
   await expect(page.locator('#storyOutput')).toContainText('Plan de rigging 2D');
   await expect(page.locator('#storyOutput')).toContainText('Camera push-in');
+  await expect(page.locator('#storyOutput [data-plan-card]')).toHaveCount(6);
+  await expect(page.locator('#storyOutput [data-plan-card]').nth(2)).toContainText('root');
   await expect(page.locator('#characterBrief')).toHaveValue('Ficha visual: guardia ferroviario original con gabardina azul.');
   await expect(page.locator('#agentStatus')).toContainText('1 subagente(s) identificados');
   await page.locator('[data-tab="art"]').click();
