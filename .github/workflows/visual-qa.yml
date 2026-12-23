@@ -51,10 +51,10 @@ jobs:
           const fs = require('fs');
           const vm = require('vm');
           const html = fs.readFileSync('ravox_engine_v3_56_alpha1.html', 'utf8');
-          const re = /<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi;
+          const re = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
           let match, index = 0, failed = false;
           while ((match = re.exec(html))) {
-            if (!/\\bsrc\\s*=/.test(match[1])) {
+            if (!/\bsrc\s*=/.test(match[1])) {
               try { new vm.Script(match[2], { filename: 'ravox-inline-' + index + '.js' }); }
               catch (error) { failed = true; console.error('INLINE_SCRIPT_SYNTAX_ERROR', index, error.stack); }
             }
