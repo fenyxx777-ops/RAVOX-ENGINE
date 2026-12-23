@@ -17,6 +17,8 @@ GitHub Pages cannot run Python services. The AI Pipeline page requires the separ
 
 See [backend/README.md](backend/README.md). Keep `OPENAI_API_KEY` only in the backend host's environment variables. Do not put provider secrets in frontend code, Pages settings, project JSON or commits.
 
+The backend defaults to the current GPT-6.2 Sol text model and GPT-Image-2.6 Sunburst image model; both can be overridden with server environment variables. The current Speech API TTS integration still uses the legacy `gpt-4o-mini-tts` endpoint and must be migrated to the Realtime API before its announced January 6, 2027 shutdown.
+
 The backend currently supports:
 - structured story and storyboard generation;
 - original character reference sheets (front, three-quarter, side, back and expression studies);
