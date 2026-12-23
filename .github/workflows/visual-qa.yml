@@ -133,6 +133,24 @@ jobs:
           echo "HTML servido por Playwright sincronizado con el archivo reparado del repositorio"
           sha256sum ravox_engine_v3_56_alpha1.html .qa/ravox-visual-qa/ravox_engine_v3_56_alpha1.html
 
+      - name: Diagnosticar sintaxis JavaScript del HTML
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const vm = require('vm');
+          const html = fs.readFileSync('ravox_engine_v3_56_alpha1.html', 'utf8');
+          const re = /<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi;
+          let match, index = 0, failed = false;
+          while ((match = re.exec(html))) {
+            if (!/\\bsrc\\s*=/.test(match[1])) {
+              try { new vm.Script(match[2], { filename: 'ravox-inline-' + index + '.js' }); console.log('PASS inline script ' + index); }
+              catch (error) { failed = true; console.error('INLINE_SCRIPT_SYNTAX_ERROR', index, error.stack); }
+            }
+            index++;
+          }
+          if (failed) process.exit(1);
+          NODE
+
       - name: Añadir pruebas profundas de Nox
         run: |
           mkdir -p .qa/ravox-visual-qa/tests .qa/ravox-visual-qa/artifacts
