@@ -90,7 +90,7 @@ async function generateCharacter(){
 $('generateCharacter').addEventListener('click',generateCharacter);
 
 $('generateStory').addEventListener('click',async()=>{const btn=$('generateStory');btn.disabled=true;status('storyStatus','Generando guion y storyboard con IA…');try{const data=await api('/api/v1/storyboard',{premise:$('premise').value,genre:$('genre').value,parts:Number($('parts').value),seconds_per_part:Number($('duration').value),style:$('artStyle').value,language:'es'});if(!Array.isArray(data.parts))throw new Error('El proveedor devolvió un guion sin estructura de partes.');state.story=data;renderStory();renderSceneArt();status('storyStatus','Storyboard generado: '+data.parts.length+' parte(s). Revisa continuidad y prompts antes de producir.','good')}catch(e){status('storyStatus',e.message,'bad')}finally{btn.disabled=false}});
-function prettyPlanLabel(key){return String(key).replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/[_-]/g,' ').replace(/\\b[a-z]/g,c=>c.toUpperCase())}
+function prettyPlanLabel(key){return String(key).replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/[_-]/g,' ').replace(/\b[a-z]/g,c=>c.toUpperCase())}
 function formatPlanValue(value,depth=0){
  if(value===null||value===undefined||value==='')return '<p class="plan-copy">No especificado.</p>';
  if(Array.isArray(value)){

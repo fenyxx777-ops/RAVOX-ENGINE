@@ -81,7 +81,7 @@ class AgentValidationTests(unittest.TestCase):
             validate_story(self.story, self.request)
 
     def test_json_parser_handles_fenced_response(self):
-        parsed = _parse_json('\\`\\`\\`json\\n{"title":"A","parts":[]}\\n\\`\\`\\`')
+        parsed = _parse_json("""```json\n{"title":"A","parts":[]}\n```""")
         self.assertEqual(parsed["title"], "A")
 
 
