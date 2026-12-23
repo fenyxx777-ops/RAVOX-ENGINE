@@ -83,6 +83,43 @@ jobs:
           const file = 'ravox_engine_v3_56_alpha1.html';
           let html = fs.readFileSync(file, 'utf8');
           const original = html;
+          // The model migration may already be present from an earlier automated commit.
+          // In that case only repair its source dimensions and ensure the exploded-parts preview is wired.
+          if (html.includes('V3.57 · Nox Vector Cutout Rig')) {
+            html = html.replace("const sw=NOX_DEFAULT_SPRITE.naturalWidth, sh=NOX_DEFAULT_SPRITE.naturalHeight, k=338/sh;",
+                                "const sw=901, sh=1525, k=338/sh;");
+            if (!html.includes('function drawNoxPartsPreview()')) {
+              const preview = `function drawNoxPartsPreview(){
+                const c=document.getElementById('noxPartsCanvas');if(!c)return;
+                const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.fillStyle='#101722';g.fillRect(0,0,c.width,c.height);
+                const part=(x,y,w,h,color,rot=0)=>{g.save();g.translate(x,y);g.rotate(rot);g.fillStyle=color;g.strokeStyle='#080b12';g.lineWidth=7;g.beginPath();g.roundRect(-w/2,-h/2,w,h,Math.min(w,h)*.34);g.fill();g.stroke();g.restore();};
+                g.save();g.translate(360,38);
+                part(0,72,125,125,'#e6dfd0');part(0,12,72,34,'#242936',-.15);
+                g.fillStyle='#24232a';g.beginPath();g.arc(-25,72,7,0,Math.PI*2);g.arc(25,72,7,0,Math.PI*2);g.fill();
+                part(0,205,180,160,'#272c39');part(0,118,90,34,'#b58a59');
+                part(-135,195,48,110,'#343846',-.42);part(-180,280,42,92,'#343846',-.25);part(-190,345,48,42,'#e6dfd0');
+                part(135,195,48,110,'#343846',.42);part(180,280,42,92,'#343846',.25);part(190,345,48,42,'#e6dfd0');
+                part(-52,340,58,115,'#343846',-.08);part(-52,425,48,100,'#292e3a',.03);part(-52,490,82,38,'#171a22');
+                part(52,340,58,115,'#343846',.08);part(52,425,48,100,'#292e3a',-.03);part(52,490,82,38,'#171a22');
+                part(-210,420,95,28,'#252936',-.18);g.fillStyle='#e7bd79';
+                [[-135,245],[-180,330],[135,245],[180,330],[-52,395],[-52,470],[52,395],[52,470]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,7,0,Math.PI*2);g.fill();});
+                g.restore();g.fillStyle='#b9c3d2';g.font='14px sans-serif';g.fillText('PIEZAS SEPARADAS · PIVOTES FK / IK',18,535);
+              }`;
+              const at=html.indexOf('function drawNoxRigGuide(){');
+              if(at<0)throw new Error('No se encontró drawNoxRigGuide para el preview.');
+              html=html.slice(0,at)+preview+'\\n'+html.slice(at);
+            }
+            html=html.replace("drawNoxRigGuide();}}","drawNoxRigGuide();drawNoxPartsPreview();}}");
+            if(html!==original){
+              fs.writeFileSync(file,html);
+              cp.execSync('git config user.name "github-actions[bot]"');
+              cp.execSync('git config user.email "41898282+github-actions[bot]@users.noreply.github.com"');
+              cp.execSync('git add '+file);
+              cp.execSync('git commit -m "Finish Nox articulated vector model preview"');
+              cp.execSync('git push origin HEAD:'+process.env.GITHUB_REF_NAME,{stdio:'inherit'});
+            }
+            process.exit(0);
+          }
           const once = (a,b,label) => {
             if (!html.includes(a)) {
               if (b && html.includes(b)) return;
