@@ -5910,8 +5910,8 @@ function drawArchetypeIdentity(ctx, actor, skel, art, timeSec) {
 
 // V3.29: Nox is the default character skin for the two opening actors.
 // V3.57: full-body static Nox bitmap removed; scene character is vector-cutout only.
-NOX_DEFAULT_SPRITE.onload = () => { if (typeof render === 'function') render(); };
-// V3.40: Nox cutout rig uses independent polygon-masked regions of the original painted sprite.
+// V3.57: no image onload handler; Nox is rendered from articulated vector parts.
+// V3.57: Nox cutout rig uses independent vector polygons, not a flattened source sprite.
 const NOX_RIG_POLYGONS = {
   // Source-space masks (901 x 1525). Adjacent masks deliberately overlap
   // at joints so rotation does not expose transparent pinholes.
