@@ -168,22 +168,28 @@ test('RAVOX: página de producción abre el short animado sobre el motor', async
   await page.locator('#hsPause').click();expect(errors).toEqual([]);
 });
 
-test('RAVOX Creator Studio: crea personajes y activa mundos ilustrados', async ({ page }) => {
+test('RAVOX Creator Studio: bibliotecas nativas, personajes, estilos y mundos', async ({ page }) => {
   const errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
   await page.goto('/ravox_creator_studio.html');
-  await expect(page.locator('#ravoxEngine')).toBeVisible();
-  await expect(page.locator('#studioStatus')).toContainText('8 diseños de personaje', {timeout:15000});
   const engine=page.frameLocator('#ravoxEngine');
+  await expect(engine.locator('#actorSel')).toBeVisible({timeout:15000});
   await expect(engine.locator('#scene option')).toHaveCount(10);
   await expect(engine.locator('#costumePreset option')).toHaveCount(8);
+  await expect(engine.locator('#artPreset option')).toHaveCount(9);
   const before=await engine.locator('#actorSel option').count();
-  await page.locator('#characterName').fill('Mora la detective');
-  await page.locator('#characterProfile').selectOption('detective');
-  await page.locator('#createCharacter').click();
+  await engine.locator('#addActor').click();
   await expect.poll(()=>engine.locator('#actorSel option').count()).toBe(before+1);
-  await expect(engine.locator('#actorName')).toHaveValue('Mora la detective');
-  await page.locator('#worldProfile').selectOption('graveyard');
-  await page.locator('#applyWorld').click();
+  await engine.locator('#actorName').fill('Mora la detective');
+  await engine.locator('#actorName').dispatchEvent('change');
+  await engine.locator('#costumePreset').selectOption('detective');
+  await engine.locator('#applyCostume').click();
+  await expect.poll(async()=>engine.locator('#actorName').inputValue()).toBe('Detective noir');
+  await engine.locator('#scene').selectOption('graveyard');
   await expect(engine.locator('#scene')).toHaveValue('graveyard');
+  await engine.locator('#artPreset').selectOption('ravoxHybrid');
+  await expect(engine.locator('#artPreset')).toHaveValue('ravoxHybrid');
+  const state=await page.frameLocator('#ravoxEngine').locator('body').evaluate(()=>window.__RAVOX__?.getState?.().project);
+  expect(state.env.scene).toBe('graveyard');
+  expect(state.actors.some(a=>a.costume==='detective')).toBe(true);
   expect(errors).toEqual([]);
 });
