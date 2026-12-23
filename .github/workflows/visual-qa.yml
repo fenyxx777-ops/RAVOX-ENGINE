@@ -56,8 +56,15 @@ jobs:
             html = html.replace('</body>', binding + '</body>');
             changed = true;
           }
-          const needle = "document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNoxRigLab();});\\n\\n})();";
-          const patch = "document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNoxRigLab();});\\n\\n// Expose handlers referenced by inline HTML onclick attributes.\\nObject.assign(window,{openNoxRigLab,closeNoxRigLab,activateNoxSkeleton,restoreNoxIllustration,createNoxWalkCycle,toggleNoxFootLock,resetNoxRigPose,playNoxRigTest,stopNoxRigTest});\\n\\n})();";
+          const needle = "document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNoxRigLab();});\
+\
+})();";
+          const patch = "document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNoxRigLab();});\
+\
+// Expose handlers referenced by inline HTML onclick attributes.\
+Object.assign(window,{openNoxRigLab,closeNoxRigLab,activateNoxSkeleton,restoreNoxIllustration,createNoxWalkCycle,toggleNoxFootLock,resetNoxRigPose,playNoxRigTest,stopNoxRigTest});\
+\
+})();";
           if (html.includes(needle)) {
             html = html.replace(needle, patch);
             changed = true;
@@ -84,7 +91,8 @@ jobs:
           const tag='<script src="ravox-horror-short.js" defer></script>';
           if(!html.includes(tag)){
             if(!html.includes('</body>')) throw new Error('No se encontró </body> para integrar el creador de Shorts.');
-            html=html.replace('</body>',tag+'\\n</body>');
+            html=html.replace('</body>',tag+'\
+</body>');
             fs.writeFileSync(file,html);
             const cp=require('child_process');
             cp.execSync('git config user.name "github-actions[bot]"');
@@ -103,7 +111,9 @@ jobs:
           const original = html;
           const rigbyScript = '<script src="ravox-rigby2d.js" defer></script>';
           if (!html.includes('ravox-rigby2d.js')) html = html.replace('</body>', rigbyScript + '</body>');
-          html = html.replace('}\\nfunction drawNoxRigGuide', '}\nfunction drawNoxRigGuide');
+          html = html.replace('}\
+function drawNoxRigGuide', '}
+function drawNoxRigGuide');
           html = html.replace("NOX_DEFAULT_SPRITE.onload = () => { if (typeof render === 'function') render(); };",
             "// V3.57: no image onload handler; Nox is rendered from articulated vector parts.");
           html = html.replace("// V3.40: Nox cutout rig uses independent polygon-masked regions of the original painted sprite.",
@@ -153,7 +163,9 @@ jobs:
         run: |
           test -f .qa/ravox-visual-qa/ravox_engine_v3_56_alpha1.html
           cp ravox_engine_v3_56_alpha1.html .qa/ravox-visual-qa/ravox_engine_v3_56_alpha1.html
-          cp ravox-rigby2d.js .qa/ravox-visual-qa/ravox-rigby2d.js\n          cp ravox-horror-short.js .qa/ravox-visual-qa/ravox-horror-short.js\n          test -s .qa/ravox-visual-qa/ravox-horror-short.js
+          cp ravox-rigby2d.js .qa/ravox-visual-qa/ravox-rigby2d.js
+          cp ravox-horror-short.js .qa/ravox-visual-qa/ravox-horror-short.js
+          test -s .qa/ravox-visual-qa/ravox-horror-short.js
           test -s .qa/ravox-visual-qa/ravox-rigby2d.js
           echo "HTML servido por Playwright sincronizado con el archivo reparado del repositorio"
           sha256sum ravox_engine_v3_56_alpha1.html .qa/ravox-visual-qa/ravox_engine_v3_56_alpha1.html ravox-rigby2d.js .qa/ravox-visual-qa/ravox-rigby2d.js
