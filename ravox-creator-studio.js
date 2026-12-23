@@ -83,7 +83,7 @@ function installCharacterFoundry(){
     actor.illustrationSkin='nox';actor.riggedNox=true;
     actor.ikArmL=true;actor.ikArmR=true;actor.ikLegL=true;actor.ikLegR=true;
     actor.ikTargetArmL={x:-72,y:-96};actor.ikTargetArmR={x:72,y:-96};actor.ikTargetLegL={x:-24,y:-2};actor.ikTargetLegR={x:24,y:-2};
-    actor.armL=item.armL;actor.armR=item.armR;actor.head=item.head;actor.phase=index*.8;
+    actor.armL=item.armL;actor.armR=item.armR;actor.head=item.head;actor.phase=list.indexOf(item)*.8;
    }
    const status=doc.getElementById('ravox-foundry-status');
    if(status)status.textContent=item.name+' añadido: rig vectorial articulado estilo Nox, IK, vestuario y animación listos.';
