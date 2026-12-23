@@ -29,7 +29,8 @@ docker run --env-file backend/.env -p 8000:8000 ravox-ai-api
 
 - `GET /health`: disponibilidad y capacidades configuradas.
 - `POST /api/v1/storyboard`: guion estructurado en JSON.
-- `POST /api/v1/characters`: hoja de referencia del personaje en PNG base64.\n- `POST /api/v1/images`: imagen PNG base64; acepta `reference_image_base64` para edición guiada por la ficha de personaje.
+- `POST /api/v1/characters`: hoja de referencia del personaje en PNG base64.
+- `POST /api/v1/images`: imagen PNG base64; acepta `reference_image_base64` para edición guiada por la ficha de personaje.
 - `POST /api/v1/voice`: narración WAV PCM16 mono/24 kHz base64 mediante Realtime API (`gpt-realtime-2.1-mini`).
 
 La clave API se lee exclusivamente desde variables de entorno del backend. Configura también `RAVOX_ACCESS_TOKEN` con un secreto largo y aleatorio para proteger los endpoints de generación; el campo de token de la interfaz solo lo mantiene en memoria durante esa pestaña. El texto usa `gpt-6.2-sol` y las imágenes `gpt-image-2.6-sunburst` por defecto; la voz usa `gpt-realtime-2.1-mini`. Los modelos se pueden cambiar con variables de entorno. El endpoint `/health` es público y revela únicamente si la autenticación está activada, no el secreto. No la pongas en GitHub Pages, archivos del proyecto ni en el navegador. Configura CORS con el origen exacto de Pages. Los endpoints de voz e imagen consumen créditos del proveedor.
