@@ -1,0 +1,117 @@
+from __future__ import annotations
+
+import base64
+import os
+from typing import Literal
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+from openai import OpenAI
+
+APP_VERSION = "0.1.0"
+app = FastAPI(title="RAVOX AI Production API", version=APP_VERSION)
+
+origins = [item.strip() for item in os.getenv("RAVOX_CORS_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000").split(",") if item.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "Authorization"],
+)
+
+def client() -> OpenAI:
+    key = os.getenv("OPENAI_API_KEY")
+    if not key:
+        raise HTTPException(status_code=503, detail="OPENAI_API_KEY no está configurada en el servidor.")
+    return OpenAI(api_key=key)
+
+class StoryRequest(BaseModel):
+    premise: str = Field(min_length=10, max_length=2000)
+    genre: str = Field(default="terror analógico", max_length=80)
+    parts: int = Field(default=3, ge=1, le=6)
+    seconds_per_part: int = Field(default=45, ge=15, le=180)
+    style: str = Field(default="fantasía oscura ilustrada, tinta artesanal, composición cinematográfica", max_length=300)
+    language: str = Field(default="es", max_length=12)
+
+class ImageRequest(BaseModel):
+    prompt: str = Field(min_length=10, max_length=4000)
+    size: Literal["1024x1024", "1024x1536", "1536x1024"] = "1024x1536"
+    quality: Literal["low", "medium", "high"] = "high"
+
+class VoiceRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    voice: str = Field(default="onyx", max_length=40)
+    instructions: str = Field(default="Narración expresiva, pausada, cinematográfica y natural en español.", max_length=500)
+
+@app.get("/health")
+def health():
+    return {
+        "status": "ok",
+        "version": APP_VERSION,
+        "configured": bool(os.getenv("OPENAI_API_KEY")),
+        "features": {"story": True, "image": True, "voice": True, "lip_sync": False, "auto_rig": False},
+    }
+
+@app.post("/api/v1/storyboard")
+def storyboard(body: StoryRequest):
+    prompt = f"""Eres director de animación y guionista. Escribe una historia original para {body.parts} partes de {body.seconds_per_part} segundos cada una.
+Género: {body.genre}. Premisa: {body.premise}. Estilo visual: {body.style}. Idioma: {body.language}.
+Devuelve SOLO JSON válido con esta estructura: {{
+"title": string, "logline": string, "continuity_bible": string,
+"parts": [{{"title": string, "hook": string, "scenes": [
+{{"id": string, "duration": number, "narration": string, "visual": string,
+"image_prompt": string, "camera": string, "sound": string, "transition": string}}
+]}}]
+}}
+Crea entre 3 y 6 escenas por parte, duración total coherente, progresión dramática, continuidad estricta del protagonista y un cierre con gancho. No uses marcas ni personajes protegidos."""
+    try:
+        response = client().chat.completions.create(
+            model=os.getenv("RAVOX_TEXT_MODEL", "gpt-4.1-mini"),
+            messages=[{"role": "user", "content": prompt}],
+            response_format={"type": "json_object"},
+            temperature=0.85,
+        )
+        import json
+        return json.loads(response.choices[0].message.content or "{}")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"No se pudo generar el guion: {str(exc)[:500]}")
+
+@app.post("/api/v1/images")
+def generate_image(body: ImageRequest):
+    try:
+        result = client().images.generate(
+            model=os.getenv("RAVOX_IMAGE_MODEL", "gpt-image-1"),
+            prompt=body.prompt,
+            size=body.size,
+            quality=body.quality,
+            n=1,
+        )
+        item = result.data[0]
+        if not item.b64_json:
+            raise RuntimeError("El proveedor no devolvió una imagen base64.")
+        return {"mime_type": "image/png", "image_base64": item.b64_json, "revised_prompt": getattr(item, "revised_prompt", None)}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"No se pudo generar la imagen: {str(exc)[:500]}")
+
+@app.post("/api/v1/voice")
+def generate_voice(body: VoiceRequest):
+    try:
+        audio = client().audio.speech.create(
+            model=os.getenv("RAVOX_TTS_MODEL", "gpt-4o-mini-tts"),
+            voice=body.voice,
+            input=body.text,
+            instructions=body.instructions,
+            response_format="mp3",
+        )
+        raw = audio.read()
+        return {"mime_type": "audio/mpeg", "audio_base64": base64.b64encode(raw).decode("ascii"), "bytes": len(raw)}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"No se pudo generar la voz: {str(exc)[:500]}")
