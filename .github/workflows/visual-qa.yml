@@ -75,6 +75,26 @@ jobs:
           NODE
 
 
+      - name: Integrar creador animado de Short de terror
+        run: |
+          node <<'NODE'
+          const fs=require('fs');
+          const file='ravox_engine_v3_56_alpha1.html';
+          let html=fs.readFileSync(file,'utf8');
+          const tag='<script src="ravox-horror-short.js" defer></script>';
+          if(!html.includes(tag)){
+            if(!html.includes('</body>')) throw new Error('No se encontró </body> para integrar el creador de Shorts.');
+            html=html.replace('</body>',tag+'\\n</body>');
+            fs.writeFileSync(file,html);
+            const cp=require('child_process');
+            cp.execSync('git config user.name "github-actions[bot]"');
+            cp.execSync('git config user.email "41898282+github-actions[bot]@users.noreply.github.com"');
+            cp.execSync('git add '+file);
+            cp.execSync('git commit -m "Integrate animated horror short creator"');
+            cp.execSync('git push origin HEAD:'+process.env.GITHUB_REF_NAME,{stdio:'inherit'});
+          }
+          NODE
+
       - name: Verificar Nox vectorial articulado
         run: |
           node <<'NODE'
@@ -133,7 +153,7 @@ jobs:
         run: |
           test -f .qa/ravox-visual-qa/ravox_engine_v3_56_alpha1.html
           cp ravox_engine_v3_56_alpha1.html .qa/ravox-visual-qa/ravox_engine_v3_56_alpha1.html
-          cp ravox-rigby2d.js .qa/ravox-visual-qa/ravox-rigby2d.js
+          cp ravox-rigby2d.js .qa/ravox-visual-qa/ravox-rigby2d.js\n          cp ravox-horror-short.js .qa/ravox-visual-qa/ravox-horror-short.js\n          test -s .qa/ravox-visual-qa/ravox-horror-short.js
           test -s .qa/ravox-visual-qa/ravox-rigby2d.js
           echo "HTML servido por Playwright sincronizado con el archivo reparado del repositorio"
           sha256sum ravox_engine_v3_56_alpha1.html .qa/ravox-visual-qa/ravox_engine_v3_56_alpha1.html ravox-rigby2d.js .qa/ravox-visual-qa/ravox-rigby2d.js
