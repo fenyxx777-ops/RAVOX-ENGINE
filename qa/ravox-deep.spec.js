@@ -246,4 +246,23 @@ test('RAVOX AI Pipeline: estructura, conexión simulada y exportación de proyec
   await page.locator('#exportProject').click();
   const download=await downloadPromise;
   expect(download.suggestedFilename()).toBe('ravox-project.json');
+});\n
+test('RAVOX Pipeline: renderiza animatic vertical con cámara y subtítulos', async ({ page }) => {
+  test.setTimeout(30000);
+  await page.route('**/health', route => route.fulfill({json:{status:'ok',configured:true,features:{story:true,image:true,voice:true,auto_rig:false,lip_sync:false}}}));
+  await page.route('**/api/v1/storyboard', route => route.fulfill({json:{title:'Test render',logline:'Prueba',continuity_bible:'',parts:[{title:'Parte 1',hook:'',scenes:[{id:'s1',duration:2,narration:'La puerta se abrió lentamente.',visual:'Puerta en la niebla.',image_prompt:'Una puerta vieja en la niebla.'}]}]}}));
+  await page.route('**/api/v1/images', route => route.fulfill({json:{mime_type:'image/png',image_base64:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/2ioAAAAASUVORK5CYII='}}));
+  await page.goto('/ravox_pipeline.html');
+  await page.locator('#generateStory').click();
+  await expect(page.locator('.scene')).toHaveCount(1);
+  await page.locator('[data-tab="art"]').click();
+  await page.locator('[data-image]').click();
+  await expect(page.locator('[data-preview] img')).toBeVisible();
+  await page.locator('[data-tab="project"]').click();
+  const supported=await page.evaluate(()=>!!window.MediaRecorder&&!!HTMLCanvasElement.prototype.captureStream);
+  test.skip(!supported,'MediaRecorder/captureStream no disponible en Chromium');
+  const downloadPromise=page.waitForEvent('download',{timeout:20000});
+  await page.locator('#renderAnimatic').click();
+  const file=await downloadPromise;
+  expect(file.suggestedFilename()).toBe('RAVOX-animatic.webm');
 });
