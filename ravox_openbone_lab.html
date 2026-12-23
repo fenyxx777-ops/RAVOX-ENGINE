@@ -53,9 +53,9 @@ function onLoad(){ready=true;clearTimeout(loadTimer);enableControls(true);player
 player.addEventListener('openbone-load',onLoad);
 player.addEventListener('openbone-error',event=>{clearTimeout(loadTimer);ready=false;enableControls(false);setStatus('Error al abrir el proyecto: '+(event.detail?.message||'archivo o recursos no disponibles.'))});
 async function loadPlayer(){
- const sources=['https://esm.sh/@openbone/player@0.4.21','https://cdn.jsdelivr.net/npm/@openbone/player@0.4.21/+esm'];
+ const sources=['https://esm.sh/@openbone/player@0.5.0','https://cdn.jsdelivr.net/npm/@openbone/player@0.5.0/+esm'];
  let lastError;
- for(const source of sources){try{const mod=await import(source);if(typeof mod.definePlayerElement!=='function')throw new Error('El módulo no exporta definePlayerElement');mod.definePlayerElement();setStatus('Reproductor OpenBone 0.4.21 listo. Abre un proyecto o carga la demo.');return}catch(error){lastError=error}}
+ for(const source of sources){try{const mod=await import(source);if(typeof mod.definePlayerElement!=='function')throw new Error('El módulo no exporta definePlayerElement');mod.definePlayerElement();setStatus('Reproductor OpenBone 0.5.0 listo. Abre un proyecto o carga la demo.');return}catch(error){lastError=error}}
  throw lastError||new Error('No se pudo cargar OpenBone');
 }
 function setSource(url,label){ready=false;enableControls(false);const token=++loadToken;clearTimeout(loadTimer);setStatus('Cargando '+label+'…');player.setAttribute('src',url);loadTimer=setTimeout(()=>{if(token===loadToken&&!ready)setStatus('La carga excedió 18 s. Comprueba el archivo y sus imágenes/sonidos asociados; OpenBone no emite un evento de error público en todas las fallas.')},18000)}
