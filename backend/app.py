@@ -63,7 +63,8 @@ def health():
     return {
         "status": "ok",
         "version": APP_VERSION,
-        "configured": bool(os.getenv("OPENAI_API_KEY")),\n        "auth_required": bool(os.getenv("RAVOX_ACCESS_TOKEN")),
+        "configured": bool(os.getenv("OPENAI_API_KEY")),
+        "auth_required": bool(os.getenv("RAVOX_ACCESS_TOKEN")),
         "features": {"story": True, "image": True, "voice": True, "character_design": True, "scene_reference": True, "lip_sync": False, "auto_rig": False},
     }
 
