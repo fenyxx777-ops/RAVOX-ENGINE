@@ -75,162 +75,26 @@ jobs:
           NODE
 
 
-      - name: Sustituir Nox estático por modelo vectorial articulado
+      - name: Verificar Nox vectorial articulado
         run: |
           node <<'NODE'
           const fs = require('fs');
-          const cp = require('child_process');
-          const file = 'ravox_engine_v3_56_alpha1.html';
-          let html = fs.readFileSync(file, 'utf8');
-          const original = html;
-          // The model migration may already be present from an earlier automated commit.
-          // In that case only repair its source dimensions and ensure the exploded-parts preview is wired.
-          if (html.includes('V3.57 · Nox Vector Cutout Rig')) {
-            html = html.replace("const sw=NOX_DEFAULT_SPRITE.naturalWidth, sh=NOX_DEFAULT_SPRITE.naturalHeight, k=338/sh;",
-                                "const sw=901, sh=1525, k=338/sh;");
-            if (!html.includes('function drawNoxPartsPreview()')) {
-              const preview = `function drawNoxPartsPreview(){
-                const c=document.getElementById('noxPartsCanvas');if(!c)return;
-                const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.fillStyle='#101722';g.fillRect(0,0,c.width,c.height);
-                const part=(x,y,w,h,color,rot=0)=>{g.save();g.translate(x,y);g.rotate(rot);g.fillStyle=color;g.strokeStyle='#080b12';g.lineWidth=7;g.beginPath();g.roundRect(-w/2,-h/2,w,h,Math.min(w,h)*.34);g.fill();g.stroke();g.restore();};
-                g.save();g.translate(360,38);
-                part(0,72,125,125,'#e6dfd0');part(0,12,72,34,'#242936',-.15);
-                g.fillStyle='#24232a';g.beginPath();g.arc(-25,72,7,0,Math.PI*2);g.arc(25,72,7,0,Math.PI*2);g.fill();
-                part(0,205,180,160,'#272c39');part(0,118,90,34,'#b58a59');
-                part(-135,195,48,110,'#343846',-.42);part(-180,280,42,92,'#343846',-.25);part(-190,345,48,42,'#e6dfd0');
-                part(135,195,48,110,'#343846',.42);part(180,280,42,92,'#343846',.25);part(190,345,48,42,'#e6dfd0');
-                part(-52,340,58,115,'#343846',-.08);part(-52,425,48,100,'#292e3a',.03);part(-52,490,82,38,'#171a22');
-                part(52,340,58,115,'#343846',.08);part(52,425,48,100,'#292e3a',-.03);part(52,490,82,38,'#171a22');
-                part(-210,420,95,28,'#252936',-.18);g.fillStyle='#e7bd79';
-                [[-135,245],[-180,330],[135,245],[180,330],[-52,395],[-52,470],[52,395],[52,470]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,7,0,Math.PI*2);g.fill();});
-                g.restore();g.fillStyle='#b9c3d2';g.font='14px sans-serif';g.fillText('PIEZAS SEPARADAS · PIVOTES FK / IK',18,535);
-              }`;
-              const at=html.indexOf('function drawNoxRigGuide(){');
-              if(at<0)throw new Error('No se encontró drawNoxRigGuide para el preview.');
-              html=html.slice(0,at)+preview+'\\n'+html.slice(at);
-            }
-            html=html.replace("drawNoxRigGuide();}}","drawNoxRigGuide();drawNoxPartsPreview();}}");
-            if(html!==original){
-              fs.writeFileSync(file,html);
-              cp.execSync('git config user.name "github-actions[bot]"');
-              cp.execSync('git config user.email "41898282+github-actions[bot]@users.noreply.github.com"');
-              cp.execSync('git add '+file);
-              cp.execSync('git commit -m "Finish Nox articulated vector model preview"');
-              cp.execSync('git push origin HEAD:'+process.env.GITHUB_REF_NAME,{stdio:'inherit'});
-            }
-            process.exit(0);
+          const html = fs.readFileSync('ravox_engine_v3_56_alpha1.html', 'utf8');
+          const checks = [
+            ['marcador del rig vectorial', html.includes('V3.57 · Nox Vector Cutout Rig')],
+            ['canvas de piezas', html.includes('id="noxPartsCanvas"')],
+            ['función de previsualización', html.includes('function drawNoxPartsPreview()')],
+            ['previsualización conectada al taller', html.includes('drawNoxRigGuide();drawNoxPartsPreview();')],
+            ['dimensiones independientes del sprite', !html.includes('NOX_DEFAULT_SPRITE.naturalWidth')],
+            ['Nox por defecto articulado', html.includes("noxRigVersion: '2.0-vector-cutout'")]
+          ];
+          for (const [name, ok] of checks) console.log((ok ? 'PASS' : 'FAIL') + ' · ' + name);
+          const failed = checks.filter(([,ok]) => !ok);
+          if (failed.length) {
+            console.error('Verificación de Nox incompleta: ' + failed.map(([name])=>name).join(', '));
+            process.exit(1);
           }
-          const once = (a,b,label) => {
-            if (!html.includes(a)) {
-              if (b && html.includes(b)) return;
-              throw new Error('No se encontró el bloque para: ' + label);
-            }
-            html = html.replace(a,b);
-          };
-
-          // Remove the giant flattened full-body sprite and make the scene renderer independent of it.
-          html = html.replace(/const NOX_DEFAULT_SPRITE = new Image\(\);\s*NOX_DEFAULT_SPRITE\.src = 'data:image\/png;base64,[^']*';/, '// V3.57: full-body static Nox bitmap removed; scene character is vector-cutout only.');
-          once("if (view.illustrationSkin === 'nox' && NOX_DEFAULT_SPRITE.complete && NOX_DEFAULT_SPRITE.naturalWidth) {",
-               "if (view.illustrationSkin === 'nox') {", "entrada de render");
-          once("const sw=NOX_DEFAULT_SPRITE.naturalWidth, sh=NOX_DEFAULT_SPRITE.naturalHeight, k=338/sh;",
-               "const sw=901, sh=1525, k=338/sh;", "coordenadas del modelo"); 
-
-          const ds = html.indexOf('    const drawTexturedTriangle=(src,dst)=>{');
-          const de = html.indexOf('\n    ctx.translate(0,bob);', ds);
-          if (ds < 0 || de < 0) throw new Error('No se encontró el pintor por piezas');
-          const painter = `    // V3.57 · Nox Vector Cutout Rig. Every body section is an independent vector part.
-          const NOX_PART_STYLE={
-            tail:{fill:'#252936',stroke:'#11141c',width:7,accent:'#b58a59'},
-            thighL:{fill:'#343846',stroke:'#11141c',width:9},thighR:{fill:'#343846',stroke:'#11141c',width:9},
-            shinL:{fill:'#292e3a',stroke:'#11141c',width:8},shinR:{fill:'#292e3a',stroke:'#11141c',width:8},
-            footL:{fill:'#171a22',stroke:'#090b10',width:10},footR:{fill:'#171a22',stroke:'#090b10',width:10},
-            torso:{fill:'#272c39',stroke:'#11141c',width:10,accent:'#bd925d'},
-            upperArmL:{fill:'#343846',stroke:'#11141c',width:8},upperArmR:{fill:'#343846',stroke:'#11141c',width:8},
-            forearmL:{fill:'#343846',stroke:'#11141c',width:8},forearmR:{fill:'#343846',stroke:'#11141c',width:8},
-            handL:{fill:'#e6dfd0',stroke:'#171923',width:7},handR:{fill:'#e6dfd0',stroke:'#171923',width:7},
-            head:{fill:'#e6dfd0',stroke:'#171923',width:10}
-          };
-          const drawPart=(key,pivot,angle)=>{
-            const pts=NOX_RIG_POLYGONS[key];if(!pts)return;
-            const style=NOX_PART_STYLE[key]||{fill:'#343846',stroke:'#11141c',width:8};
-            const blendRadius=NOX_JOINT_BLEND[key]||0;
-            const mapVertex=(x,y)=>{
-              const child=rotatePoint([x,y],pivot,angle);
-              if(!blendRadius)return child;
-              const parent=bodyPoint([x,y]),dist=Math.hypot(x-pivot[0],y-pivot[1]);
-              const weight=.56+.44*clamp(dist/blendRadius,0,1);
-              return [parent[0]*(1-weight)+child[0]*weight,parent[1]*(1-weight)+child[1]*weight];
-            };
-            const mapped=pts.map(p=>mapVertex(p[0],p[1]));
-            ctx.save();ctx.beginPath();
-            mapped.forEach((p,i)=>{
-              const x=(p[0]-sw/2)*k,y=(p[1]-sh)*k;
-              if(i===0)ctx.moveTo(x,y);
-              else {const prev=mapped[i-1],px=(prev[0]-sw/2)*k,py=(prev[1]-sh)*k;ctx.quadraticCurveTo(px,py,(px+x)/2,(py+y)/2);}
-            });
-            const first=mapped[0],last=mapped[mapped.length-1];
-            ctx.quadraticCurveTo((last[0]-sw/2)*k,(last[1]-sh)*k,(first[0]-sw/2)*k,(first[1]-sh)*k);
-            ctx.closePath();ctx.fillStyle=style.fill;ctx.strokeStyle=style.stroke;
-            ctx.lineWidth=style.width*k;ctx.lineJoin='round';ctx.lineCap='round';ctx.fill();ctx.stroke();
-            if(style.accent){ctx.strokeStyle=style.accent;ctx.globalAlpha=.9;ctx.lineWidth=3*k;ctx.beginPath();mapped.forEach((p,i)=>i?ctx.lineTo((p[0]-sw/2)*k,(p[1]-sh)*k):ctx.moveTo((p[0]-sw/2)*k,(p[1]-sh)*k));ctx.stroke();}
-            ctx.restore();
-          };
-          `;
-          html = html.slice(0,ds) + painter + html.slice(de);
-
-          // Facial details are attached to the moving head pivot, not painted on a flat sprite.
-          once("    drawPart('head',bodyPoint([450,470]),torsoAngle+(pose.head||0)+(pose.lean||0)*.18);",
-          `    drawPart('head',bodyPoint([450,470]),torsoAngle+(pose.head||0)+(pose.lean||0)*.18);
-              const hp=bodyPoint([450,470]),ha=torsoAngle+(pose.head||0)+(pose.lean||0)*.18;
-              const fp=(x,y)=>rotatePoint([x,y],hp,ha),fx=p=>(p[0]-sw/2)*k,fy=p=>(p[1]-sh)*k;
-              ctx.save();ctx.fillStyle='#24232a';
-              [[350,255],[545,255]].forEach(([x,y])=>{const p=fp(x,y);ctx.beginPath();ctx.ellipse(fx(p),fy(p),10*k,17*k,0,0,Math.PI*2);ctx.fill();});
-              ctx.fillStyle='#fff8e8';[[348,251],[543,251]].forEach(([x,y])=>{const p=fp(x,y);ctx.beginPath();ctx.arc(fx(p),fy(p),3.5*k,0,Math.PI*2);ctx.fill();});
-              const mp=fp(450,355);ctx.strokeStyle='#4b3035';ctx.lineWidth=5*k;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(fx(mp)-25*k,fy(mp));ctx.quadraticCurveTo(fx(mp),fy(mp)+13*k,fx(mp)+25*k,fy(mp));ctx.stroke();
-              const tp=fp(450,55);ctx.fillStyle='#242936';ctx.strokeStyle='#11141c';ctx.lineWidth=7*k;ctx.beginPath();ctx.moveTo(fx(tp)-44*k,fy(tp)+22*k);ctx.quadraticCurveTo(fx(tp)-30*k,fy(tp)-35*k,fx(tp)+2*k,fy(tp)-8*k);ctx.quadraticCurveTo(fx(tp)+30*k,fy(tp)-55*k,fx(tp)+47*k,fy(tp)+20*k);ctx.closePath();ctx.fill();ctx.stroke();
-              ctx.restore();`, "rostro articulado");
-
-          // New projects start rigged; saved Nox actors are migrated when selected.
-          once("        illustrationSkin: 'nox',\n        x: 375,",
-               "        illustrationSkin: 'nox',\n        riggedNox: true,\n        noxRigVersion: '2.0-vector-cutout',\n        noxParts: ['head','hair','torso','upperArmL','forearmL','handL','upperArmR','forearmR','handR','thighL','shinL','footL','thighR','shinR','footR','tail'],\n        x: 375,",
-               "Nox inicial");
-
-          // Delete the obsolete static fallback renderer.
-          const fs0=html.indexOf("  if (view.illustrationSkin === 'nox' && !view.riggedNox && NOX_DEFAULT_SPRITE.complete");
-          if(fs0>=0){const fe=html.indexOf('\n  // Ground shadow scaled',fs0);if(fe<0)throw new Error('Fin del fallback estático no encontrado');html=html.slice(0,fs0)+'  // Nox is always rendered by the articulated vector cutout rig.\n'+html.slice(fe);}
-
-          // Remove the static reference sheet and replace it with an actual parts-layout canvas.
-          const sh0=html.indexOf('        <section class="ravox-rig-preview"><h3>Hoja de piezas ilustradas</h3>');
-          if(sh0>=0){const sh1=html.indexOf('        <section class="ravox-rig-controls">',sh0);if(sh1<0)throw new Error('Fin de hoja de piezas no encontrado');
-            html=html.slice(0,sh0)+`        <section class="ravox-rig-preview"><h3>Nox articulado · piezas independientes</h3>
-                  <canvas id="noxPartsCanvas" width="720" height="560" aria-label="Modelo articulado de Nox por piezas"></canvas>
-                  <p>Modelo vectorial construido por piezas independientes: cabeza, torso, brazos, manos, muslos, piernas, botas y cola. Cada parte sigue pivotes FK/IK y puede animarse por separado.</p>
-                </section>
-          `+html.slice(sh1);
-          }
-          html=html.replace('<button type="button" onclick="restoreNoxIllustration()">Volver a ilustración original</button>','');
-          html=html.replace('.ravox-rig-preview img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid #39465a;background:#17131a}',
-            '.ravox-rig-preview img,.ravox-rig-preview canvas{width:100%;height:auto;display:block;border-radius:8px;border:1px solid #39465a;background:#17131a}');
-          html=html.replace('Nox ahora utiliza la nueva ilustración frontal y su hoja transparente de piezas como arte fuente del personaje. El renderizador de escena aplica el rig articulado FK/IK; la hoja de piezas queda integrada como referencia de producción para preparar variantes y separar piezas con precisión.',
-            'Nox se dibuja como un modelo vectorial articulado por piezas independientes. Cada extremidad, torso, cabeza, manos, botas y cola tiene su propio pivote y sigue la jerarquía FK/IK; no se usa una imagen completa estática como personaje de escena.');
-          html=html.replace('La ilustración completa de Nox todavía no está separada en capas deformables; no se simula un rig de malla terminado.',
-            'El modelo vectorial por piezas está activo y los controles modifican sus pivotes en escena.');
-          html=html.replace("function noxSelectedActor(){const st=window.__RAVOX__?.getState?.();return st?.project?.actors[st.ui.selected]||null;}",
-            "function noxSelectedActor(){const st=window.__RAVOX__?.getState?.();const a=st?.project?.actors[st.ui.selected]||null;if(a&&(/nox/i.test(a.name||'')||a.illustrationSkin==='nox')){a.illustrationSkin='nox';a.riggedNox=true;a.noxRigVersion='2.0-vector-cutout';}return a;}");
-          html=html.replace('Rig ilustrado activo. Nox usa IK y malla 2D triangulada con pesos de influencia por vértice. Revisa las uniones en movimiento antes de producción.',
-            'Rig vectorial por piezas activo. FK/IK controla pivotes independientes; no se utiliza el sprite estático.');
-          html=html.replace('Ciclo creado: IK de dos huesos y apoyo de pies anclado al escenario durante la fase de contacto. Ciclo creado con IK y deformación de malla triangulada ponderada.',
-            'Ciclo de caminar creado con keyframes, IK de dos huesos y apoyo de pies. Las piezas independientes siguen los pivotes durante la animación.');
-
-          if(html===original){console.log('Nox vector rig ya aplicado; sin cambios.');}
-          else {
-            fs.writeFileSync(file,html);
-            cp.execSync('git config user.name "github-actions[bot]"');
-            cp.execSync('git config user.email "41898282+github-actions[bot]@users.noreply.github.com"');
-            cp.execSync('git add '+file);
-            cp.execSync('git commit -m "Replace static Nox with articulated vector parts"');
-            cp.execSync('git push origin HEAD:'+process.env.GITHUB_REF_NAME,{stdio:'inherit'});
-          }
+          console.log('Nox vectorial articulado verificado; no se ejecuta ninguna migración destructiva.');
           NODE
 
       - name: Configurar Node
