@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-// Horror short E2E coverage is included below.
+// Horror short E2E coverage is included below.\n// Production wrapper runs the complete vertical 9:16 animation.
 const fs = require('node:fs');
 
 test('RAVOX: diagnóstico de arranque del motor', async ({ page }) => {
