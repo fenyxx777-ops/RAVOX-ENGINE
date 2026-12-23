@@ -167,3 +167,23 @@ test('RAVOX: página de producción abre el short animado sobre el motor', async
   expect(await page.evaluate(()=>window.RAVOX_HORROR_SHORT.getState().time)).toBeGreaterThan(56);
   await page.locator('#hsPause').click();expect(errors).toEqual([]);
 });
+
+test('RAVOX Creator Studio: crea personajes y activa mundos ilustrados', async ({ page }) => {
+  const errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
+  await page.goto('/ravox_creator_studio.html');
+  await expect(page.locator('#ravoxEngine')).toBeVisible();
+  await expect(page.locator('#studioStatus')).toContainText('8 diseños de personaje', {timeout:15000});
+  const engine=page.frameLocator('#ravoxEngine');
+  await expect(engine.locator('#scene option')).toHaveCount(10);
+  await expect(engine.locator('#costumePreset option')).toHaveCount(8);
+  const before=await engine.locator('#actorSel option').count();
+  await page.locator('#characterName').fill('Mora la detective');
+  await page.locator('#characterProfile').selectOption('detective');
+  await page.locator('#createCharacter').click();
+  await expect.poll(()=>engine.locator('#actorSel option').count()).toBe(before+1);
+  await expect(engine.locator('#actorName')).toHaveValue('Mora la detective');
+  await page.locator('#worldProfile').selectOption('graveyard');
+  await page.locator('#applyWorld').click();
+  await expect(engine.locator('#scene')).toHaveValue('graveyard');
+  expect(errors).toEqual([]);
+});
