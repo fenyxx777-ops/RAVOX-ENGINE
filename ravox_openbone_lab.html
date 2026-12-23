@@ -26,7 +26,7 @@ a{color:#e3c38f}code{color:#f2d8ad}
 <section class="panel">
 <h2>VISOR DE ANIMACIÓN 2D ARTICULADA</h2>
 <div class="stage"><openbone-player id="player" fit="contain" renderer="webgl" autoplay="true" audio="off"></openbone-player></div>
-<div class="row"><label class="upload" for="project">Abrir proyecto .obone / .obonb</label><input id="project" type="file" accept=".obone,.obonb,application/json,application/octet-stream"><button id="play">▶ Reproducir</button><button id="pause">Ⅱ Pausar</button><button id="mute">Activar / silenciar audio</button></div>
+<div class="row"><label class="upload" for="project">Abrir proyecto .obone / .obonb</label><input id="project" type="file" accept=".obone,.obonb,application/json,application/octet-stream"><button id="demo">Cargar demo articulada</button><button id="play">▶ Reproducir</button><button id="pause">Ⅱ Pausar</button><button id="mute">Activar / silenciar audio</button></div>
 <p id="status" role="status">Esperando un proyecto OpenBone. Los archivos se procesan localmente en el navegador.</p>
 </section>
 <aside class="panel">
@@ -34,7 +34,7 @@ a{color:#e3c38f}code{color:#f2d8ad}
 <p>Este módulo incorpora el reproductor real de OpenBone: animación por huesos, meshes, deformaciones, state machines y audio cuando el proyecto los contiene.</p>
 <p><b>Flujo previsto para RAVOX:</b><br>1. Ilustración original por capas.<br>2. Separación y limpieza de piezas.<br>3. Rig con huesos, pesos e IK.<br>4. Animaciones y expresiones.<br>5. Voz, sincronización labial y mezcla.<br>6. Exportación vertical para Shorts/Reels.</p>
 <p class="muted">Esta página es el puente de reproducción e importación. No genera por sí sola ilustraciones ni rigs automáticos; esos pasos requieren integrar el flujo de creación y autorigging.</p>
-<p>Motor: <a href="https://github.com/UXCentury/open-bone" target="_blank" rel="noopener">OpenBone · MIT</a></p>
+<p>Motor: <a href="https://openbone.io/" target="_blank" rel="noopener">OpenBone · Editor y documentación</a> · <a href="https://github.com/UXCentury/open-bone" target="_blank" rel="noopener">Código fuente MIT</a></p><p>Ejemplos reales: <a href="https://openbone.io/examples/" target="_blank" rel="noopener">Galería de personajes y escenas articuladas</a>.</p>
 </aside>
 </main>
 <script type="module">
@@ -53,9 +53,10 @@ document.getElementById('project').addEventListener('change',event=>{
  status.textContent='Cargando '+file.name+' ('+(file.size/1024).toFixed(1)+' KB)…';
  player.addEventListener('openbone-load',()=>status.textContent='Proyecto cargado: '+file.name,{once:true});
 });
+document.getElementById('demo').addEventListener('click',()=>{player.setAttribute('src','https://raw.githubusercontent.com/UXCentury/open-bone/main/examples/walker.obone');status.textContent='Cargando ejemplo oficial Walker con arte por capas, esqueleto y animaciones…';player.addEventListener('openbone-load',()=>status.textContent='Demo articulada cargada. Pulsa reproducir para verla.',{once:true});});
 document.getElementById('play').addEventListener('click',()=>player.play());
 document.getElementById('pause').addEventListener('click',()=>player.pause());
-document.getElementById('mute').addEventListener('click',()=>{player.setMuted(false)});
+let muted=true;document.getElementById('mute').addEventListener('click',()=>{muted=!muted;player.setMuted(muted);status.textContent=muted?'Audio silenciado.':'Audio activado.';});
 window.addEventListener('beforeunload',()=>{if(currentUrl)URL.revokeObjectURL(currentUrl)});
 </script>
 </body></html>
