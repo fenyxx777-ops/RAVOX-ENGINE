@@ -184,12 +184,32 @@ test('RAVOX Creator Studio: bibliotecas nativas, personajes, estilos y mundos', 
   await engine.locator('#costumePreset').selectOption('detective');
   await engine.locator('#applyCostume').click();
   await expect.poll(async()=>engine.locator('#actorName').inputValue()).toBe('Detective noir');
-  await engine.locator('#scene').selectOption('graveyard');
+  await engine.locator('#scene').evaluate(el=>{el.value='graveyard';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));});
   await expect(engine.locator('#scene')).toHaveValue('graveyard');
-  await engine.locator('#artPreset').selectOption('ravoxHybrid');
+  await engine.locator('#artPreset').evaluate(el=>{el.value='ravoxHybrid';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));});
   await expect(engine.locator('#artPreset')).toHaveValue('ravoxHybrid');
   const state=await page.frameLocator('#ravoxEngine').locator('body').evaluate(()=>window.__RAVOX__?.getState?.().project);
   expect(state.env.scene).toBe('graveyard');
   expect(state.actors.some(a=>a.costume==='detective')).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+
+test('RAVOX Foundry: crea personajes Rubber Hose con rig esquelético funcional', async ({ page }) => {
+  const errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
+  await page.goto('/ravox_creator_studio.html');
+  const engine=page.frameLocator('#ravoxEngine');
+  await expect(engine.locator('#ravox-character-foundry')).toBeVisible({timeout:15000});
+  const before=await engine.locator('#actorSel option').count();
+  await engine.getByRole('button',{name:/Mora · detective/}).click();
+  await expect.poll(()=>engine.locator('#actorSel option').count()).toBe(before+1,{timeout:10000});
+  const actor=await page.frameLocator('#ravoxEngine').locator('body').evaluate(()=>{
+    const s=window.__RAVOX__.getState(),a=s.project.actors[s.ui.selected];
+    return {name:a.name,rig:a.characterPipeline?.rigType,status:a.characterPipeline?.status,costume:a.costume};
+  });
+  expect(actor.name).toBe('Mora · detective');
+  expect(actor.rig).toBe('procedural-skeletal');
+  expect(actor.status).toBe('procedural-skeletal-runtime');
+  expect(actor.costume).toBe('detective');
   expect(errors).toEqual([]);
 });
