@@ -28,6 +28,11 @@ jobs:
           mkdir -p .qa
           unzip -q ravox_visual_qa_github_bundle.zip -d .qa
 
+      - name: Añadir pruebas profundas de Nox
+        run: |
+          mkdir -p .qa/ravox-visual-qa/tests .qa/ravox-visual-qa/artifacts
+          cp qa/ravox-deep.spec.js .qa/ravox-visual-qa/tests/ravox-deep.spec.js
+
       - name: Instalar dependencias
         working-directory: .qa/ravox-visual-qa
         run: npm install
