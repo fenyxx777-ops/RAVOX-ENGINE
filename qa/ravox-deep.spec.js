@@ -229,6 +229,7 @@ test('OpenBone Lab: audio permanece disponible y el control de silencio usa la A
 
 test('RAVOX AI Pipeline: estructura, conexión simulada y exportación de proyecto', async ({ page }) => {
   await page.route('**/health', route => route.fulfill({json:{status:'ok',configured:true,features:{story:true,image:true,voice:true,auto_rig:false,lip_sync:false}}}));
+  await page.route('**/api/v1/agents/run', route => route.fulfill({json:{story:{title:'Agentes RAVOX',logline:'Equipo IA probado.',continuity_bible:'El guardia conserva su vestuario.',parts:[{title:'El último andén',hook:'El tren trae su rostro.',scenes:[{id:'s1',duration:15,narration:'El tren llegó a medianoche.',visual:'Andén vacío bajo la lluvia.',image_prompt:'Ilustración dibujada de un andén gótico bajo lluvia.',camera:'Plano general',sound:'Lluvia',transition:'Fundido'}]}]},agent_report:{provider:'OpenAI',model:'gpt-6.2-sol',observed_agent_paths:['/root/art_director'],note:'Traza de prueba.'}}}));
   await page.route('**/api/v1/storyboard', route => route.fulfill({json:{title:'La estación sin horario',logline:'Un tren llega con pasajeros imposibles.',continuity_bible:'El guardia lleva gabardina azul.',parts:[{title:'El último andén',hook:'El tren trae su rostro.',scenes:[{id:'s1',duration:15,narration:'El tren llegó a medianoche.',visual:'Andén vacío bajo la lluvia.',image_prompt:'Ilustración de un andén gótico bajo lluvia.',camera:'Plano general',sound:'Lluvia',transition:'Fundido'}]}]}}));
   await page.route('**/api/v1/images', route => route.fulfill({json:{mime_type:'image/png',image_base64:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/2ioAAAAASUVORK5CYII=',revised_prompt:null}}));
   await page.route('**/api/v1/voice', route => route.fulfill({json:{mime_type:'audio/mpeg',audio_base64:'SUQzAwAAAAAA',bytes:8}}));
@@ -236,6 +237,9 @@ test('RAVOX AI Pipeline: estructura, conexión simulada y exportación de proyec
   await expect(page.locator('#apiStatus')).toContainText('IA conectada');
   await page.locator('#generateStory').click();
   await expect(page.locator('#storyOutput')).toContainText('La estación sin horario');
+  await page.locator('#generateAgentStory').click();
+  await expect(page.locator('#storyOutput')).toContainText('Agentes RAVOX');
+  await expect(page.locator('#agentStatus')).toContainText('1 subagente(s) identificados');
   await page.locator('[data-tab="art"]').click();
   await expect(page.locator('.scene')).toHaveCount(1);
   await page.locator('[data-image]').click();

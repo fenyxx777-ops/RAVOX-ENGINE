@@ -27,7 +27,7 @@ docker run --env-file backend/.env -p 8000:8000 ravox-ai-api
 
 ## Endpoints
 
-- `GET /health`: disponibilidad y capacidades configuradas.
+- `GET /health`: disponibilidad y capacidades configuradas.\n- `GET /api/v1/agents/health`: estado real del orquestador y proveedores.\n- `POST /api/v1/agents/run`: equipo coordinado con un subagente narrativo, uno de dirección de arte y uno de supervisión de animación; el coordinador sintetiza y valida el storyboard.
 - `POST /api/v1/storyboard`: guion estructurado en JSON.
 - `POST /api/v1/characters`: hoja de referencia del personaje en PNG base64.
 - `POST /api/v1/images`: imagen PNG base64; acepta `reference_image_base64` para edición guiada por la ficha de personaje.

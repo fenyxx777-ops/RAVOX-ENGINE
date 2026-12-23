@@ -11,6 +11,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from openai import AsyncOpenAI, OpenAI
+from agents import orchestrate_storyboard, provider_status
 
 APP_VERSION = "0.2.0"
 app = FastAPI(title="RAVOX AI Production API", version=APP_VERSION)
@@ -55,6 +56,15 @@ class ImageRequest(BaseModel):
     quality: Literal["low", "medium", "high"] = "high"
     reference_image_base64: str | None = Field(default=None, max_length=18000000)
 
+class AgentRunRequest(BaseModel):
+    premise: str = Field(min_length=10, max_length=2000)
+    genre: str = Field(default="terror analógico", max_length=80)
+    parts: int = Field(default=3, ge=1, le=6)
+    seconds_per_part: int = Field(default=45, ge=15, le=180)
+    style: str = Field(default="animación 2D original dibujada a mano, tinta expresiva, pintura texturizada, fondos cinematográficos", max_length=500)
+    language: str = Field(default="es", max_length=12)
+
+
 class VoiceRequest(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
     voice: Literal["alloy", "ash", "ballad", "coral", "echo", "sage", "shimmer", "verse", "marin", "cedar"] = "marin"
@@ -67,7 +77,7 @@ def health():
         "version": APP_VERSION,
         "configured": bool(os.getenv("OPENAI_API_KEY")),
         "auth_required": bool(os.getenv("RAVOX_ACCESS_TOKEN")),
-        "features": {"story": True, "image": True, "voice": True, "character_design": True, "scene_reference": True, "lip_sync": False, "auto_rig": False},
+        "features": {"story": True, "image": True, "voice": True, "character_design": True, "scene_reference": True, "lip_sync": False, "auto_rig": False, "agents": bool(os.getenv("OPENAI_API_KEY")), "multi_agent_beta": bool(os.getenv("OPENAI_API_KEY"))},
     }
 
 @app.post("/api/v1/storyboard", dependencies=[Depends(authorize)])
@@ -227,3 +237,23 @@ async def generate_voice(body: VoiceRequest):
         raise HTTPException(status_code=504, detail="La generación de voz superó el límite de 120 segundos.")
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"No se pudo generar la voz: {str(exc)[:500]}")
+
+
+@app.get("/api/v1/agents/health", dependencies=[Depends(authorize)])
+def agents_health():
+    """Report actual provider readiness; no unconfigured provider is shown as active."""
+    return provider_status()
+
+
+@app.post("/api/v1/agents/run", dependencies=[Depends(authorize)])
+async def run_agent_team(body: AgentRunRequest):
+    """Run a coordinated production brief with OpenAI-hosted specialist subagents."""
+    try:
+        result = await orchestrate_storyboard(body.model_dump())
+        return result
+    except HTTPException:
+        raise
+    except ValueError as exc:
+        raise HTTPException(status_code=502, detail=f"El equipo IA devolvió un storyboard inválido: {str(exc)[:400]}")
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"No se pudo completar el trabajo del equipo IA: {str(exc)[:500]}")
