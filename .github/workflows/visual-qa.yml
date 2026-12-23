@@ -81,7 +81,7 @@ jobs:
           node <<'NODE'
           const fs = require('fs'); const vm = require('vm');
           const html = fs.readFileSync('ravox_pipeline.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script\\s*>/gi)];
+          const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
           if (!scripts.length) throw new Error('No se encontró el runtime inline del pipeline');
           scripts.forEach((m, i) => new vm.Script(m[1], { filename: 'ravox-pipeline-' + i + '.js' }));
           console.log('Sintaxis JavaScript del pipeline verificada.');
