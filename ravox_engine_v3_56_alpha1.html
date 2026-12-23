@@ -828,7 +828,7 @@ canvas#curveCanvas {
           </div>
           <div class="row" style="margin:0;flex:0 0 auto;gap:4px">
             <button id="illustratedDemoBtn" onclick="toggleIllustratedDemo()" title="Mostrar el personaje y escenario ilustrados de prueba">✦ Demo ilustrada</button>
-            <button id="noxRigBtn" onclick="openNoxRigLab()" title="Abrir taller de rigging de Nox">♢ Rig de Nox</button>
+            <button id="noxRigBtn" type="button" onclick="document.getElementById('noxRigLab')?.classList.add('open');document.getElementById('noxRigLab')?.setAttribute('aria-hidden','false');window.openNoxRigLab?.()" title="Abrir taller de rigging de Nox">♢ Rig de Nox</button>
             <button id="toggleRig" title="Mostrar esqueleto 2D">Esqueleto</button>
             <button id="toggleIK" class="active-toggle" title="Mostrar controles IK arrastrables">Handles IK</button>
             <button id="keyBody" class="primary">◆ Cuerpo</button>
