@@ -23,9 +23,10 @@ The backend currently supports:
 - structured story and storyboard generation;
 - original character reference sheets (front, three-quarter, side, back and expression studies);
 - generated scene illustrations, optionally edited against the character reference to improve identity consistency;
-- Realtime AI narration in WAV PCM16 mono/24 kHz.
+- Realtime AI narration in WAV PCM16 mono/24 kHz;
+- an OpenAI-hosted multi-agent preproduction coordinator with six specialist roles (story, character, art, rigging plan, animation plan and voice/lip-sync plan).
 
-It does **not** yet provide automatic image segmentation, automatic skeletal rigging, phoneme/viseme timestamps, lip-sync or a fully automated multi-track character-animation render. The browser animatic renderer composes scene images with camera motion, captions and available voice tracks; it is not a substitute for a full character animation pipeline.
+It does **not** yet provide automatic image segmentation, executable skeletal rigs, phoneme/viseme timestamps, lip-sync or a fully automated multi-track character-animation render. Its multi-agent team returns production briefs and technical specifications, not executable media. The browser animatic renderer composes scene images with camera motion, captions and available voice tracks; it is not a substitute for a full character animation pipeline.
 
 ## Deployment and verification
 
@@ -41,3 +42,6 @@ Before claiming an end-to-end AI production is operational, verify:
 ## License and upstream engines
 
 RAVOX-specific source and assets are maintained in this repository. Third-party runtimes such as OpenBone and Rigby2D retain their own licenses and notices; check upstream terms before redistribution or commercial use.
+
+
+The hosted agent coordinator uses OpenAI's Responses API Multi-agent beta. It delegates bounded preproduction tasks to specialist subagents and reports only agent paths observed in the provider response. This feature needs an API key in the deployed backend and consumes provider credits.

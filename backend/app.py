@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from openai import AsyncOpenAI, OpenAI
 from agents import orchestrate_storyboard, provider_status
 
-APP_VERSION = "0.2.0"
+APP_VERSION = "0.3.0"
 app = FastAPI(title="RAVOX AI Production API", version=APP_VERSION)
 
 origins = [item.strip() for item in os.getenv("RAVOX_CORS_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000").split(",") if item.strip()]

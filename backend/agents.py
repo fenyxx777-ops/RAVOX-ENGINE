@@ -109,6 +109,10 @@ def provider_status() -> dict[str, Any]:
                 "status": "chatgpt_connector_only",
                 "note": "La conexión de Runway en ChatGPT no expone credenciales ni API al backend de RAVOX.",
             },
+            "replit": {
+                "status": "chatgpt_connector_only",
+                "note": "La conexión de Replit en ChatGPT es un entorno de desarrollo separado, no un proveedor de generación del backend.",
+            },
         },
         "capabilities": {
             "multi_agent_story_and_preproduction": bool(os.getenv("OPENAI_API_KEY")),

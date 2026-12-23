@@ -27,7 +27,13 @@ jobs:
       - name: Configurar Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.x'
+          python-version: '3.12'
+
+      - name: Instalar dependencias del backend
+        run: python -m pip install -r backend/requirements.txt
+
+      - name: Probar validadores del backend
+        run: python -m unittest discover -s backend -p 'test_*.py' -v
 
       - name: Extraer paquete QA
         run: |
@@ -88,7 +94,7 @@ jobs:
           scripts.forEach((m, i) => new vm.Script(m[1], { filename: 'ravox-pipeline-' + i + '.js' }));
           console.log('Sintaxis JavaScript del pipeline verificada.');
           NODE
-          python -m py_compile backend/app.py
+          python -m py_compile backend/app.py backend/agents.py backend/test_agents.py
 
       - name: Añadir pruebas profundas
         run: |
