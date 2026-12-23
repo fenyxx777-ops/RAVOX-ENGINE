@@ -81,6 +81,8 @@ jobs:
           const fs = require('fs');
           let html = fs.readFileSync('ravox_engine_v3_56_alpha1.html', 'utf8');
           const original = html;
+          const rigbyScript = '<script src="ravox-rigby2d.js" defer></script>';
+          if (!html.includes('ravox-rigby2d.js')) html = html.replace('</body>', rigbyScript + '</body>');
           html = html.replace('}\\nfunction drawNoxRigGuide', '}\nfunction drawNoxRigGuide');
           html = html.replace("NOX_DEFAULT_SPRITE.onload = () => { if (typeof render === 'function') render(); };",
             "// V3.57: no image onload handler; Nox is rendered from articulated vector parts.");
