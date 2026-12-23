@@ -234,7 +234,9 @@ test('RAVOX AI Pipeline: estructura, conexión simulada y exportación de proyec
   await page.route('**/api/v1/images', route => route.fulfill({json:{mime_type:'image/png',image_base64:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/2ioAAAAASUVORK5CYII=',revised_prompt:null}}));
   await page.route('**/api/v1/voice', route => route.fulfill({json:{mime_type:'audio/mpeg',audio_base64:'SUQzAwAAAAAA',bytes:8}}));
   await page.goto('/ravox_pipeline.html');
-  await expect(page.locator('#apiStatus')).toContainText('IA conectada');
+  await expect(page.locator('#apiStatus')).toContainText('OPENAI_API_KEY presente');
+  await expect(page.locator('#capabilities')).toContainText('Clave configurada · llamada real pendiente');
+  await expect(page.locator('#capabilities')).toContainText('No implementado');
   await page.locator('#generateStory').click();
   await expect(page.locator('#storyOutput')).toContainText('La estación sin horario');
   await page.locator('#generateAgentStory').click();
@@ -256,6 +258,15 @@ test('RAVOX AI Pipeline: estructura, conexión simulada y exportación de proyec
   await page.locator('#exportProject').click();
   const download=await downloadPromise;
   expect(download.suggestedFilename()).toBe('ravox-project.json');
+});
+
+
+test('RAVOX Pipeline: no anuncia proveedores disponibles si falta la clave API', async ({ page }) => {
+  await page.route('**/health', route => route.fulfill({json:{status:'ok',configured:false,features:{story:false,image:false,voice:false,character_design:false,scene_reference:false,multi_agent_beta:false,auto_rig:false,lip_sync:false}}}));
+  await page.goto('/ravox_pipeline.html');
+  await expect(page.locator('#apiStatus')).toContainText('falta OPENAI_API_KEY');
+  await expect(page.locator('#capabilities')).toContainText('Bloqueado: falta OPENAI_API_KEY');
+  await expect(page.locator('#capabilities')).toContainText('No implementado');
 });
 
 test('RAVOX Pipeline: renderiza animatic vertical con cámara y subtítulos', async ({ page }) => {

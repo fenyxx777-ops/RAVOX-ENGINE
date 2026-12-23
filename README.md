@@ -30,7 +30,7 @@ It does **not** yet provide automatic image segmentation, executable skeletal ri
 
 ## Deployment and verification
 
-GitHub Actions publishes the static front-end to Pages and runs Playwright browser tests. The Pages workflow explicitly packages the Creator Studio iframe dependencies and AI Pipeline page. The backend is deployed separately.
+GitHub Actions runs the Playwright browser tests on pushes. GitHub's managed Pages workflow publishes the repository on pushes; the custom static-site publisher is retained for manual workflow_dispatch only to avoid racing the managed Pages deployment. The backend is deployed separately.
 
 Before claiming an end-to-end AI production is operational, verify:
 1. Pages deployment succeeds and all static pages load.
