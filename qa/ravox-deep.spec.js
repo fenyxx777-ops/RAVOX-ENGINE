@@ -208,9 +208,11 @@ test('RAVOX Production Studio: exporta un WebM reproducible', async ({ page }) =
 test('RAVOX Creator Studio: el punto de entrada abre el motor de producción unificado', async ({ page }) => {
   const errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
   await page.goto('/ravox_creator_studio.html');
-  await expect(page.locator('#stage')).toBeVisible();
-  await expect(page.locator('#play')).toBeVisible();
-  await expect(page.locator('#record')).toBeVisible();
-  expect(await page.locator('iframe').count()).toBe(0);
+  const engineFrame = page.frameLocator('#ravoxEngine');
+  await expect(page.locator('#ravoxEngine')).toBeVisible();
+  await expect(engineFrame.locator('#stage')).toBeVisible();
+  await expect(engineFrame.locator('#play')).toBeVisible();
+  await expect(engineFrame.locator('#record')).toBeVisible();
+  expect(await page.locator('iframe').count()).toBe(1);
   expect(errors).toEqual([]);
 });
