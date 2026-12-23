@@ -43,7 +43,7 @@ jobs:
 
       - name: Ejecutar pruebas
         working-directory: .qa/ravox-visual-qa
-        run: npx playwright test
+        run: npx playwright test --test-match '**/*.spec.js'
 
       - name: Guardar resultados
         if: always()
