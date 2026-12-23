@@ -115,4 +115,5 @@ jobs:
             .qa/ravox-visual-qa/playwright-report/
             .qa/ravox-visual-qa/test-results/
             .qa/ravox-visual-qa/artifacts/
+            ravox_engine_v3_56_alpha1.html
           if-no-files-found: ignore
