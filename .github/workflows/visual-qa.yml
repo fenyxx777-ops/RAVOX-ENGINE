@@ -56,15 +56,8 @@ jobs:
             html = html.replace('</body>', binding + '</body>');
             changed = true;
           }
-          const needle = "document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNoxRigLab();});\
-\
-})();";
-          const patch = "document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNoxRigLab();});\
-\
-// Expose handlers referenced by inline HTML onclick attributes.\
-Object.assign(window,{openNoxRigLab,closeNoxRigLab,activateNoxSkeleton,restoreNoxIllustration,createNoxWalkCycle,toggleNoxFootLock,resetNoxRigPose,playNoxRigTest,stopNoxRigTest});\
-\
-})();";
+          const needle = "document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNoxRigLab();});\\n\\n})();";
+          const patch = "document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNoxRigLab();});\\n\\n// Expose handlers referenced by inline HTML onclick attributes.\\nObject.assign(window,{openNoxRigLab,closeNoxRigLab,activateNoxSkeleton,restoreNoxIllustration,createNoxWalkCycle,toggleNoxFootLock,resetNoxRigPose,playNoxRigTest,stopNoxRigTest});\\n\\n})();";
           if (html.includes(needle)) {
             html = html.replace(needle, patch);
             changed = true;
