@@ -46,6 +46,7 @@ jobs:
           cp ravox-inline-cinema.js .qa/ravox-visual-qa/ravox-inline-cinema.js
           cp ravox_production.html .qa/ravox-visual-qa/ravox_production.html
           cp ravox-production.js .qa/ravox-visual-qa/ravox-production.js
+          cp ravox-character-studio.js .qa/ravox-visual-qa/ravox-character-studio.js
           test -s .qa/ravox-visual-qa/ravox-rigby2d.js
           test -s .qa/ravox-visual-qa/ravox-horror-short.js
           test -s .qa/ravox-visual-qa/ravox_horror_short.html
@@ -54,6 +55,7 @@ jobs:
           test -s .qa/ravox-visual-qa/ravox-inline-cinema.js
           test -s .qa/ravox-visual-qa/ravox_production.html
           test -s .qa/ravox-visual-qa/ravox-production.js
+          test -s .qa/ravox-visual-qa/ravox-character-studio.js
 
       - name: Diagnosticar sintaxis JavaScript del HTML principal
         run: |
