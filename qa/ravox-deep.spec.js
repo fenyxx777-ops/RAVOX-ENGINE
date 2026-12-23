@@ -276,3 +276,40 @@ test('RAVOX Cinema: sustituye Nox y el escenario predeterminado automáticamente
   expect(state.customCanvas).not.toBe('none');expect(state.api).toBe('object');
   expect(errors).toEqual([]);
 });
+
+
+test('RAVOX Production Studio: escena vertical articulada y visor limpio', async ({ page }) => {
+  const errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/ravox_production.html');
+  await expect(page.locator('#stage')).toBeVisible();
+  await expect(page.locator('#play')).toBeVisible();
+  const before=await page.locator('#stage').evaluate(c=>c.toDataURL());
+  await page.locator('#timeline').evaluate(el=>{el.value='6.5';el.dispatchEvent(new Event('input',{bubbles:true}))});
+  const state=await page.evaluate(()=>window.RAVOX_PRODUCTION.getState());
+  const after=await page.locator('#stage').evaluate(c=>c.toDataURL());
+  expect(state.time).toBeCloseTo(6.5,1);
+  expect(state.duration).toBe(18);
+  expect(state.resolution).toEqual([720,1280]);
+  expect(state.rig).toContain('hierarchical');
+  expect(after).not.toBe(before);
+  expect(await page.locator('iframe').count()).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('RAVOX Production Studio: exporta un WebM reproducible', async ({ page }) => {
+  test.setTimeout(45000);
+  const errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
+  await page.goto('/ravox_production.html');
+  const supported=await page.evaluate(()=>!!HTMLCanvasElement.prototype.captureStream&&!!window.MediaRecorder);
+  test.skip(!supported,'MediaRecorder/WebM no disponible en este Chromium');
+  const downloadPromise=page.waitForEvent('download',{timeout:35000});
+  await page.locator('#record').click();
+  const download=await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/RAVOX-el-farol-que-respira\\.webm/);
+  const file=await download.path();
+  const fs=require('node:fs');
+  expect(fs.statSync(file).size).toBeGreaterThan(10000);
+  expect(errors).toEqual([]);
+});
