@@ -1,6 +1,6 @@
 import unittest
 
-from agents import validate_story, _parse_json
+from agents import validate_story, _parse_json, REQUESTED_AGENTS, ROLE_BRIEF
 
 
 class AgentValidationTests(unittest.TestCase):
@@ -20,6 +20,12 @@ class AgentValidationTests(unittest.TestCase):
                 ],
             }],
         }
+
+    def test_six_specialist_roles_are_explicitly_delegated(self):
+        self.assertEqual(len(REQUESTED_AGENTS), 6)
+        self.assertEqual(len(set(REQUESTED_AGENTS)), 6)
+        for role in REQUESTED_AGENTS:
+            self.assertIn(f"/root/{role}", ROLE_BRIEF)
 
     def test_valid_story_passes(self):
         validate_story(self.story, self.request)
