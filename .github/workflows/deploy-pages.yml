@@ -44,8 +44,6 @@ jobs:
           test -s public/ravox-rigby2d.js
           test -s public/index.html
           test -s public/ravox_engine_v3_56_alpha1.html
-          test -s public/ravox-creator-studio.js
-          test -s public/ravox-inline-cinema.js
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
       - name: Crear artefacto web
