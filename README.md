@@ -19,7 +19,8 @@ See [backend/README.md](backend/README.md). Keep `OPENAI_API_KEY` only in the ba
 
 The backend currently supports:
 - structured story and storyboard generation;
-- original character reference sheets (front, three-quarter, side, back and expression studies);\n- generated scene illustrations, optionally edited against the character reference to improve identity consistency;
+- original character reference sheets (front, three-quarter, side, back and expression studies);
+- generated scene illustrations, optionally edited against the character reference to improve identity consistency;
 - text-to-speech MP3 generation.
 
 It does **not** yet provide automatic image segmentation, automatic skeletal rigging, phoneme/viseme timestamps, lip-sync or a fully automated multi-track character-animation render. The browser animatic renderer composes scene images with camera motion, captions and available voice tracks; it is not a substitute for a full character animation pipeline.
