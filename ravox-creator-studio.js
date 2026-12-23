@@ -48,7 +48,7 @@ function installCharacterFoundry(){
  const host=d.getElementById('left-actors');if(!host)return;
  const panel=d.createElement('section');panel.id='ravox-character-foundry';panel.className='panel';
  panel.style.cssText='margin:12px 0;padding:12px;border:1px solid #8d744e;border-radius:10px;background:linear-gradient(145deg,#20232b,#141820)';
- panel.innerHTML='<h3 style="margin:0 0 6px;color:#e6c58d">✦ RAVOX · Elenco articulado</h3><p class="small">Personajes nuevos con esqueleto procedural, poses independientes y acabado Rubber Hose clásico. Se añaden directamente a la escena y a la línea de tiempo.</p><div id="ravox-foundry-buttons" style="display:grid;grid-template-columns:1fr 1fr;gap:7px"></div><small id="ravox-foundry-status" class="small" role="status">4 variantes de personaje listas; cada una conserva el rig articulado y tiene pose y posición propias.</small>';
+ panel.innerHTML='<h3 style="margin:0 0 6px;color:#e6c58d">✦ RAVOX · Elenco articulado</h3><p class="small">Personajes Rubber Hose con rig de huesos en tiempo real, vestuario independiente y poses propias.</p><div id="ravox-foundry-buttons" style="display:grid;grid-template-columns:1fr 1fr;gap:7px"></div><button id="ravox-test-animation" class="primary" style="width:100%;margin-top:9px">▶ Crear y reproducir animación de prueba</button><small id="ravox-foundry-status" class="small" role="status">Selecciona un personaje para incorporarlo a la escena.</small>';
  const list=[
   {name:'Mora · detective',kind:'classic',hat:'bowler',costume:'detective',body:'#e7dfd0',accent:'#343846',x:270,armL:-42,armR:24,head:-8},
   {name:'Bruno · marinero',kind:'stout',hat:'ears',costume:'sailor',body:'#e3cba6',accent:'#31566a',x:430,armL:34,armR:-46,head:9},
@@ -59,39 +59,51 @@ function installCharacterFoundry(){
  list.forEach((item,index)=>{const button=d.createElement('button');button.type='button';button.textContent='+ '+item.name;button.style.cssText='white-space:normal;min-height:38px';button.addEventListener('click',()=>createFoundryActor(item));buttons.appendChild(button);});
  host.insertBefore(panel,host.children[1]||null);
  function createFoundryActor(item){
-  const doc=getDoc(),w=doc?.defaultView;if(!w||!w.__RAVOX__)return;
-  const add=doc.getElementById('addActor');if(!add)return;
+  const doc=getDoc(),w=doc&&doc.defaultView;if(!w||!w.__RAVOX__)return null;
+  const add=doc.getElementById('addActor');if(!add)return null;
+  const before=w.__RAVOX__.getState().project.actors.length;
   add.click();
-  setTimeout(()=>{
-   const set=(id,value)=>{const el=doc.getElementById(id);if(!el)return;el.value=value;dispatch(el);};
-   set('actorName',item.name);set('archetype',item.kind);set('hatStyle',item.hat);set('costumePreset',item.costume);
-   doc.getElementById('applyCostume')?.click();
-   set('actorName',item.name);set('bodyColor',item.body);set('accentColor',item.accent);
-   const state=w.__RAVOX__.getState(),actor=state.project.actors[state.project.actors.length-1];
-   if(actor){
-    state.ui.selected=state.project.actors.length-1;
-    actor.name=item.name;actor.costume=item.costume;actor.archetype=item.kind;actor.hatStyle=item.hat;
-    actor.color=item.body;actor.accentColor=item.accent;actor.illustrationSkin=null;actor.riggedNox=false;
-    actor.x=item.x;actor.y=416;actor.scale=0.88;actor.motion='idle';actor.motionBlend=1;
-    actor.followThrough=.7;actor.characterPipeline=actor.characterPipeline||{};
-    actor.characterPipeline.status='procedural-skeletal-runtime';
-    actor.characterPipeline.rigType='procedural-skeletal';
-    actor.characterPipeline.profile='rubber-hose-performance';
-    actor.ikArmL=true;actor.ikArmR=true;actor.ikLegL=true;actor.ikLegR=true;
-    actor.ikTargetArmL={x:-72,y:-96};actor.ikTargetArmR={x:72,y:-96};
-    actor.ikTargetLegL={x:-24,y:-2};actor.ikTargetLegR={x:24,y:-2};
-    const selector=doc.getElementById('actorSel');if(selector){selector.value=String(actor.id);dispatch(selector);}
-    set('actorName',item.name);set('archetype',item.kind);set('hatStyle',item.hat);
-    set('costumePreset',item.costume);set('bodyColor',item.body);set('accentColor',item.accent);
-    actor.illustrationSkin='nox';actor.riggedNox=true;
-    actor.ikArmL=true;actor.ikArmR=true;actor.ikLegL=true;actor.ikLegR=true;
-    actor.ikTargetArmL={x:-72,y:-96};actor.ikTargetArmR={x:72,y:-96};actor.ikTargetLegL={x:-24,y:-2};actor.ikTargetLegR={x:24,y:-2};
-    actor.armL=item.armL;actor.armR=item.armR;actor.head=item.head;actor.phase=list.indexOf(item)*.8;
-   }
-   const status=doc.getElementById('ravox-foundry-status');
-   if(status)status.textContent=item.name+' añadido: rig vectorial articulado estilo Nox, IK, vestuario y animación listos.';
-  },180);
+  const state=w.__RAVOX__.getState(),project=state.project;
+  if(project.actors.length!==before+1)return null;
+  const actor=project.actors[state.ui.selected]||project.actors[project.actors.length-1];
+  if(!actor)return null;
+  actor.name=item.name;actor.costume=item.costume;actor.archetype=item.kind;actor.hatStyle=item.hat;
+  actor.color=item.body;actor.accentColor=item.accent;actor.illustrationSkin=null;actor.riggedNox=false;
+  actor.x=item.x;actor.y=416;actor.scale=.88;actor.facing=1;actor.motion='idle';actor.motionBlend=1;actor.followThrough=.7;
+  actor.ikArmL=true;actor.ikArmR=true;actor.ikLegL=true;actor.ikLegR=true;
+  actor.ikTargetArmL={x:-72,y:-96};actor.ikTargetArmR={x:72,y:-96};
+  actor.ikTargetLegL={x:-24,y:-2};actor.ikTargetLegR={x:24,y:-2};
+  actor.armL=item.armL;actor.armR=item.armR;actor.head=item.head;actor.phase=list.indexOf(item)*.8;
+  actor.characterPipeline=actor.characterPipeline||{};
+  actor.characterPipeline.rigType='procedural-skeletal';actor.characterPipeline.status='renderer-driven';
+  actor.characterPipeline.profile='rubber-hose-performance';
+  const selector=doc.getElementById('actorSel');if(selector){selector.value=String(actor.id);dispatch(selector);}
+  if(typeof w.syncAllControls==='function')w.syncAllControls();
+  if(typeof w.render==='function')w.render();
+  const status=doc.getElementById('ravox-foundry-status');
+  if(status)status.textContent=item.name+' creado: rig FK/IK activo, vestuario propio y render independiente de Nox.';
+  return actor;
  }
+ function createTestAnimation(){
+  const doc=getDoc(),w=doc&&doc.defaultView;if(!w||!w.__RAVOX__)return;
+  const actor=createFoundryActor(list[0]);if(!actor)return;
+  const project=w.__RAVOX__.getState().project;
+  project.settings.duration=6.4;project.keys=project.keys.filter(k=>k.actorId!==actor.id);
+  const props=['x','y','scale','facing','lean','spineBend','head','squash','hipOffsetY','armL','armR','elbowL','elbowR','wristL','wristR','fingerCurlL','fingerCurlR','hipL','hipR','kneeL','kneeR','ankleL','ankleR'];
+  const pose=(time,values)=>{const key={time:time,actorId:actor.id,ease:[.25,.1,.25,1]};props.forEach(p=>key[p]=values[p]!==undefined?values[p]:(actor[p]!==undefined?actor[p]:0));project.keys.push(key);};
+  pose(0,{x:170,y:416,armL:-28,armR:30,hipL:-14,hipR:14,kneeL:18,kneeR:-18,head:0});
+  pose(1.8,{x:335,y:407,armL:28,armR:-24,hipL:18,hipR:-18,kneeL:-18,kneeR:18,head:5,lean:4});
+  pose(3.8,{x:525,y:416,armL:-30,armR:34,hipL:-16,hipR:16,kneeL:18,kneeR:-18,head:-5,lean:-3});
+  pose(5.8,{x:690,y:416,armL:-82,armR:18,elbowL:-38,elbowR:22,wristL:24,hipL:0,hipR:0,kneeL:0,kneeR:0,head:8,lean:0});
+  project.keys.sort((a,b)=>a.time-b.time);actor.motion='idle';actor.x=170;actor.y=416;
+  if(typeof w.showTime==='function')w.showTime(0);
+  if(typeof w.syncAllControls==='function')w.syncAllControls();
+  if(typeof w.render==='function')w.render();
+  const status=doc.getElementById('ravox-foundry-status');
+  if(status)status.textContent='Prueba de 6 s creada: Mora camina y termina saludando. Reproducción iniciada.';
+  doc.getElementById('play').click();
+ }
+ panel.querySelector('#ravox-test-animation').addEventListener('click',createTestAnimation);
 }
 
 let attempts=0;function boot(){if(populate()){installCharacterFoundry();return;}if(++attempts<80)setTimeout(boot,250)}
