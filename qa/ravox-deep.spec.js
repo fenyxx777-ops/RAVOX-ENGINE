@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+// Horror short E2E coverage is included below.
 const fs = require('node:fs');
 
 test('RAVOX: diagnóstico de arranque del motor', async ({ page }) => {
