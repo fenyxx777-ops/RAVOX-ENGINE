@@ -26,7 +26,7 @@ a{color:#e3c38f}.pill{display:inline-block;border:1px solid #596170;border-radiu
 <main>
 <section class="panel">
 <h2>VISOR DE ANIMACIÓN 2D ARTICULADA</h2>
-<div class="stage"><openbone-player id="player" fit="contain" renderer="webgl" autoplay="false" audio="off"></openbone-player></div>
+<div class="stage"><openbone-player id="player" fit="contain" renderer="webgl" autoplay="false" muted></openbone-player></div>
 <div class="row">
 <label class="upload" for="project">Abrir .obone / .obonb</label><input id="project" type="file" accept=".obone,.obonb,application/json,application/octet-stream">
 <button id="demo">Cargar demo Walker</button><button class="secondary" id="play" disabled>▶ Reproducir</button><button class="secondary" id="pause" disabled>Ⅱ Pausar</button><button class="secondary" id="mute" disabled>Activar audio</button>
@@ -46,25 +46,25 @@ a{color:#e3c38f}.pill{display:inline-block;border:1px solid #596170;border-radiu
 <script type="module">
 const status=document.getElementById('status'),player=document.getElementById('player');
 const buttons=['play','pause','mute'].map(id=>document.getElementById(id));
-let ready=false,currentUrl=null,muted=true,loadToken=0;
+let ready=false,currentUrl=null,muted=true,loadToken=0,loadTimer=null;
 function setStatus(message){status.textContent=message}
 function enableControls(value){buttons.forEach(button=>button.disabled=!value)}
-function onLoad(){ready=true;enableControls(true);setStatus('Proyecto cargado y listo. Usa Reproducir para iniciar la animación.')}
+function onLoad(){ready=true;clearTimeout(loadTimer);enableControls(true);player.setMuted(muted);setStatus('Proyecto cargado y listo. Audio habilitado pero silenciado; pulsa Activar audio si el proyecto incluye sonido.')}
 player.addEventListener('openbone-load',onLoad);
-player.addEventListener('openbone-error',event=>{ready=false;enableControls(false);setStatus('Error al abrir el proyecto: '+(event.detail?.message||'archivo o recursos no disponibles.'))});
+player.addEventListener('openbone-error',event=>{clearTimeout(loadTimer);ready=false;enableControls(false);setStatus('Error al abrir el proyecto: '+(event.detail?.message||'archivo o recursos no disponibles.'))});
 async function loadPlayer(){
  const sources=['https://esm.sh/@openbone/player@0.4.21','https://cdn.jsdelivr.net/npm/@openbone/player@0.4.21/+esm'];
  let lastError;
  for(const source of sources){try{const mod=await import(source);if(typeof mod.definePlayerElement!=='function')throw new Error('El módulo no exporta definePlayerElement');mod.definePlayerElement();setStatus('Reproductor OpenBone 0.4.21 listo. Abre un proyecto o carga la demo.');return}catch(error){lastError=error}}
  throw lastError||new Error('No se pudo cargar OpenBone');
 }
-function setSource(url,label){ready=false;enableControls(false);const token=++loadToken;setStatus('Cargando '+label+'…');player.setAttribute('src',url);const timer=setTimeout(()=>{if(token===loadToken&&!ready)setStatus('El archivo no terminó de cargar. Comprueba la conexión y que sus recursos estén disponibles.')},18000)}
+function setSource(url,label){ready=false;enableControls(false);const token=++loadToken;clearTimeout(loadTimer);setStatus('Cargando '+label+'…');player.setAttribute('src',url);loadTimer=setTimeout(()=>{if(token===loadToken&&!ready)setStatus('La carga excedió 18 s. Comprueba el archivo y sus imágenes/sonidos asociados; OpenBone no emite un evento de error público en todas las fallas.')},18000)}
 try{await loadPlayer()}catch(error){setStatus('No se pudo iniciar OpenBone: '+error.message+'. Comprueba la conexión y recarga la página.')}
 document.getElementById('project').addEventListener('change',event=>{const file=event.target.files?.[0];if(!file)return;if(!/\.(obone|obonb)$/i.test(file.name)){setStatus('Formato no válido. Selecciona un archivo .obone o .obonb.');return}if(currentUrl)URL.revokeObjectURL(currentUrl);currentUrl=URL.createObjectURL(file);setSource(currentUrl,file.name)});
 document.getElementById('demo').addEventListener('click',()=>setSource('https://raw.githubusercontent.com/UXCentury/open-bone/main/examples/walker.obone','demo oficial Walker'));
 document.getElementById('play').addEventListener('click',async()=>{try{await player.play();setStatus('Reproduciendo animación.')}catch(error){setStatus('No se pudo reproducir: '+error.message)}});
 document.getElementById('pause').addEventListener('click',()=>{player.pause();setStatus('Animación pausada.')});
-document.getElementById('mute').addEventListener('click',()=>{muted=!muted;player.player?.setMuted(muted);document.getElementById('mute').textContent=muted?'Activar audio':'Silenciar audio';setStatus(muted?'Audio silenciado.':'Audio activado. Si el proyecto no contiene sonido, no se oirá nada.')});
+document.getElementById('mute').addEventListener('click',()=>{muted=!muted;player.setMuted(muted);document.getElementById('mute').textContent=muted?'Activar audio':'Silenciar audio';setStatus(muted?'Audio silenciado.':'Audio activado. El navegador puede requerir esta interacción para iniciar el sonido.')});
 window.addEventListener('beforeunload',()=>{if(currentUrl)URL.revokeObjectURL(currentUrl)});
 </script>
 </body></html>
