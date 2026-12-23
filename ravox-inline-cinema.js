@@ -6,13 +6,16 @@ const box=$('box2d'),base=$('view2d'),toolbar=document.querySelector('.viewport-
 if(!box||!base||!toolbar)return;
 const style=document.createElement('style');
 style.textContent=`
-#box2d{position:relative!important;overflow:hidden!important;background:#08090a!important}\n#view2d,#view2dBadge,#openBoneMount{display:none!important;visibility:hidden!important}\n#ravoxCinemaCanvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:999!important;display:none;background:#08090a;border-radius:5px;pointer-events:none}
+#box2d{position:relative!important;overflow:hidden!important;background:#08090a!important}
+#view2d,#view2dBadge,#openBoneMount{display:none!important;visibility:hidden!important}
+#ravoxCinemaCanvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:999!important;display:none;background:#08090a;border-radius:5px;pointer-events:none}
 #ravoxCinemaCanvas.active{display:block}
 #ravoxCinemaPlay{border-color:#bd9258;background:#49351e;color:#fff2d7;font-weight:800}
 #ravoxCinemaStop{border-color:#6e5960;background:#281d22;color:#f4dce1}
 #ravoxCinemaBadge{position:absolute;z-index:9;left:12px;top:12px;display:none;padding:5px 9px;border:1px solid #d3b98b;border-radius:4px;background:#100e0ddd;color:#f4e6c9;font:700 10px system-ui;letter-spacing:.12em;pointer-events:none}
 #ravoxCinemaBadge.active{display:block}
-body.ravox-cinema-only #view2d,body.ravox-cinema-only #view2dBadge,body.ravox-cinema-only #openBoneMount{display:none!important;visibility:hidden!important}\nbody.ravox-cinema-only #ravoxCinemaCanvas{display:block!important}
+body.ravox-cinema-only #view2d,body.ravox-cinema-only #view2dBadge,body.ravox-cinema-only #openBoneMount{display:none!important;visibility:hidden!important}
+body.ravox-cinema-only #ravoxCinemaCanvas{display:block!important}
 `;
 document.head.appendChild(style);
 const canvas=document.createElement('canvas');canvas.id='ravoxCinemaCanvas';canvas.width=960;canvas.height=540;
@@ -124,5 +127,5 @@ function restore(){S.playing=false;cancelAnimationFrame(S.raf);S.t=0;document.bo
 play.addEventListener('click',()=>{if(S.active){S.t=0;S.playing=true;S.last=performance.now();play.disabled=true;S.raf=requestAnimationFrame(frame)}else start()});
 stop.addEventListener('click',restore);
 window.RAVOX_INLINE_CINEMA={play:start,stop:restore,getState:()=>({...S})};
-draw(0);
+document.body.classList.add('ravox-cinema-only');base.classList.add('ravoxCinemaHidden');canvas.classList.add('active');badge.classList.add('active');draw(0);start();
 })();
