@@ -27,12 +27,15 @@ jobs:
         run: |
           mkdir -p public
           cp index.html ravox_engine_v3_56_alpha1.html public/
-          cp ravox-rigby2d.js public/
-          cp ravox-horror-short.js public/
-          cp ravox_horror_short.html public/
-          cp ravox_creator_studio.html public/
-          cp ravox-creator-studio.js public/
-          cp ravox-inline-cinema.js public/
+          cp ravox_production.html ravox-production.js ravox-character-studio.js public/
+          cp ravox_openbone_lab.html ravox_pipeline.html public/
+          cp ravox-rigby2d.js ravox-horror-short.js ravox_horror_short.html public/
+          cp ravox_creator_studio.html ravox-creator-studio.js ravox-inline-cinema.js public/
+          test -s public/ravox_production.html
+          test -s public/ravox-production.js
+          test -s public/ravox-character-studio.js
+          test -s public/ravox_openbone_lab.html
+          test -s public/ravox_pipeline.html
           test -s public/ravox_horror_short.html
           test -s public/ravox_creator_studio.html
           test -s public/ravox-creator-studio.js
@@ -41,6 +44,8 @@ jobs:
           test -s public/ravox-rigby2d.js
           test -s public/index.html
           test -s public/ravox_engine_v3_56_alpha1.html
+          test -s public/ravox-creator-studio.js
+          test -s public/ravox-inline-cinema.js
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
       - name: Crear artefacto web
