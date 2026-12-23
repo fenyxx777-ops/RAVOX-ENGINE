@@ -31,6 +31,31 @@ jobs:
             html = html.replace(oldButton, newButton);
             changed = true;
           }
+          const bindingMarker = '/* RAVOX_NOX_RIG_BUTTON_BINDING */';
+          if (!html.includes(bindingMarker)) {
+            const binding = `<script>
+            /* RAVOX_NOX_RIG_BUTTON_BINDING */
+            (() => {
+              const bind = () => {
+                const button = document.getElementById('noxRigBtn');
+                const modal = document.getElementById('noxRigLab');
+                if (!button || !modal || button.dataset.ravoxBound) return;
+                button.dataset.ravoxBound = 'true';
+                button.addEventListener('click', () => {
+                  modal.classList.add('open');
+                  modal.setAttribute('aria-hidden', 'false');
+                  if (typeof window.openNoxRigLab === 'function') window.openNoxRigLab();
+                });
+              };
+              if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind, { once: true });
+              else bind();
+            })();
+            </script>
+            `;
+            if (!html.includes('</body>')) throw new Error('No se encontró </body> para enlazar el botón del taller de Nox.');
+            html = html.replace('</body>', binding + '</body>');
+            changed = true;
+          }
           const needle = "document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNoxRigLab();});\\n\\n})();";
           const patch = "document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNoxRigLab();});\\n\\n// Expose handlers referenced by inline HTML onclick attributes.\\nObject.assign(window,{openNoxRigLab,closeNoxRigLab,activateNoxSkeleton,restoreNoxIllustration,createNoxWalkCycle,toggleNoxFootLock,resetNoxRigPose,playNoxRigTest,stopNoxRigTest});\\n\\n})();";
           if (html.includes(needle)) {
