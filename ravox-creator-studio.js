@@ -45,12 +45,12 @@ function installCharacterFoundry(){
  const host=d.getElementById('left-actors');if(!host)return;
  const panel=d.createElement('section');panel.id='ravox-character-foundry';panel.className='panel';
  panel.style.cssText='margin:12px 0;padding:12px;border:1px solid #8d744e;border-radius:10px;background:linear-gradient(145deg,#20232b,#141820)';
- panel.innerHTML='<h3 style="margin:0 0 6px;color:#e6c58d">✦ RAVOX · Elenco articulado</h3><p class="small">Personajes nuevos con esqueleto procedural, poses independientes y acabado Rubber Hose clásico. Se añaden directamente a la escena y a la línea de tiempo.</p><div id="ravox-foundry-buttons" style="display:grid;grid-template-columns:1fr 1fr;gap:7px"></div><small id="ravox-foundry-status" class="small" role="status">4 diseños originales preparados.</small>';
+ panel.innerHTML='<h3 style="margin:0 0 6px;color:#e6c58d">✦ RAVOX · Elenco articulado</h3><p class="small">Personajes nuevos con esqueleto procedural, poses independientes y acabado Rubber Hose clásico. Se añaden directamente a la escena y a la línea de tiempo.</p><div id="ravox-foundry-buttons" style="display:grid;grid-template-columns:1fr 1fr;gap:7px"></div><small id="ravox-foundry-status" class="small" role="status">4 variantes de personaje listas; cada una conserva el rig articulado y tiene pose y posición propias.</small>';
  const list=[
-  {name:'Mora · detective',kind:'classic',hat:'bowler',costume:'detective',body:'#e7dfd0',accent:'#343846',x:270},
-  {name:'Bruno · marinero',kind:'stout',hat:'ears',costume:'sailor',body:'#e3cba6',accent:'#31566a',x:430},
-  {name:'Lila · guardiana arcana',kind:'tall',hat:'tuft',costume:'occult',body:'#d9c5b5',accent:'#68465d',x:590},
-  {name:'Silas · inventor',kind:'classic',hat:'top',costume:'inventor',body:'#e0d5bd',accent:'#8a5b32',x:740}
+  {name:'Mora · detective',kind:'classic',hat:'bowler',costume:'detective',body:'#e7dfd0',accent:'#343846',x:270,armL:-42,armR:24,head:-8},
+  {name:'Bruno · marinero',kind:'stout',hat:'ears',costume:'sailor',body:'#e3cba6',accent:'#31566a',x:430,armL:34,armR:-46,head:9},
+  {name:'Lila · guardiana arcana',kind:'tall',hat:'tuft',costume:'occult',body:'#d9c5b5',accent:'#68465d',x:590,armL:-76,armR:-24,head:-12},
+  {name:'Silas · inventor',kind:'classic',hat:'top',costume:'inventor',body:'#e0d5bd',accent:'#8a5b32',x:740,armL:18,armR:64,head:6}
  ];
  const buttons=panel.querySelector('#ravox-foundry-buttons');
  list.forEach((item,index)=>{const button=d.createElement('button');button.type='button';button.textContent='+ '+item.name;button.style.cssText='white-space:normal;min-height:38px';button.addEventListener('click',()=>createFoundryActor(item));buttons.appendChild(button);});
@@ -83,6 +83,7 @@ function installCharacterFoundry(){
     actor.illustrationSkin='nox';actor.riggedNox=true;
     actor.ikArmL=true;actor.ikArmR=true;actor.ikLegL=true;actor.ikLegR=true;
     actor.ikTargetArmL={x:-72,y:-96};actor.ikTargetArmR={x:72,y:-96};actor.ikTargetLegL={x:-24,y:-2};actor.ikTargetLegR={x:24,y:-2};
+    actor.armL=item.armL;actor.armR=item.armR;actor.head=item.head;actor.phase=index*.8;
    }
    const status=doc.getElementById('ravox-foundry-status');
    if(status)status.textContent=item.name+' añadido: rig vectorial articulado estilo Nox, IK, vestuario y animación listos.';
