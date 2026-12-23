@@ -32,9 +32,11 @@ jobs:
           cp ravox_horror_short.html public/
           cp ravox_creator_studio.html public/
           cp ravox-creator-studio.js public/
+          cp ravox-inline-cinema.js public/
           test -s public/ravox_horror_short.html
           test -s public/ravox_creator_studio.html
           test -s public/ravox-creator-studio.js
+          test -s public/ravox-inline-cinema.js
           test -s public/ravox-horror-short.js
           test -s public/ravox-rigby2d.js
           test -s public/index.html
