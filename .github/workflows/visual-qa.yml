@@ -97,8 +97,6 @@ jobs:
                "if (view.illustrationSkin === 'nox') {", "entrada de render");
           once("const sw=NOX_DEFAULT_SPRITE.naturalWidth, sh=NOX_DEFAULT_SPRITE.naturalHeight, k=338/sh;",
                "const sw=901, sh=1525, k=338/sh;", "coordenadas del modelo"); 
-          //
-               "if (view.illustrationSkin === 'nox') {", "entrada de render");
 
           const ds = html.indexOf('    const drawTexturedTriangle=(src,dst)=>{');
           const de = html.indexOf('\n    ctx.translate(0,bob);', ds);
