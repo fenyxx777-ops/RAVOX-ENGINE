@@ -115,7 +115,7 @@ function overlay(time){
  if(time>7.5&&time<10.8){ctx.save();ctx.globalAlpha=ease((time-7.5)/.5)*(1-ease((time-10.1)/.6));label('¿QUIÉN ANDA AHÍ?',360,700,29);ctx.restore()}
  if(time>17.1){const a=ease((time-17.1)/.7);ctx.fillStyle='rgba(0,0,0,'+a+')';ctx.fillRect(0,0,W,H);if(time>17.55){label('NO APAGUES EL FAROL',360,615,31);label('RAVOX ORIGINAL · PARTE I',360,660,17,'#b8a98f')}}
 }
-function draw(time){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#090a0b';ctx.fillRect(0,0,W,H);background(time);character(time);monster(time);overlay(time);
+function draw(time){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#090a0b';ctx.fillRect(0,0,W,H);background(time);if(window.RAVOX_NOX){const nx=time<8?170+190*(time/8):time<14?360:360-240*((time-14)/4);window.RAVOX_NOX.render(ctx,{time,x:nx,y:865,scale:1.22,expression:time>10.5?'scared':'neutral',view:'front',auto:true})}else{character(time)}monster(time);overlay(time);
  // film grain, scratches, vignette
  const amount=opts.grain;ctx.save();ctx.globalAlpha=.15*amount;for(let i=0;i<500;i++){const x=(i*193+Math.floor(time*29)*17)%W,y=(i*317+Math.floor(time*23)*11)%H;ctx.fillStyle=i%2?'#eee6d5':'#050505';ctx.fillRect(x,y,1+(i%3),1+(i%2))}for(let i=0;i<12;i++){const x=(i*71+Math.floor(time*19)*9)%W;path([[x,0],[x+3,70+(i%5)*45]],'#d9d0bd',1)}ctx.restore();
  const vignette=ctx.createRadialGradient(360,640,220,360,640,820);vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(0,0,0,.72)');ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
@@ -141,5 +141,5 @@ async function exportWebM(){
 }
 ui.record.addEventListener('click',exportWebM);
 draw(0);sync();ui.status.textContent='Escena lista · sin escena predeterminada ni personaje estático';ui.message.textContent='Motor de producción activo. La animación usa cadenas de articulaciones jerárquicas, poses interpoladas y render vertical. Exporta para generar el archivo WebM.';
-window.RAVOX_PRODUCTION={play,pause,seek(value){pause();t=clamp(value,0,D);draw(t);sync()},getState(){return{time:t,playing,recording,duration:D,resolution:[W,H],fps:30,rig:'hierarchical-2d-14-joints'}},renderFrame:draw};
+window.RAVOX_PRODUCTION={play,pause,seek(value){pause();t=clamp(value,0,D);draw(t);sync()},getState(){return{time:t,playing,recording,duration:D,resolution:[W,H],fps:30,rig:'Nox-articulated-2d-16-joints'}},renderFrame:draw};
 })();
