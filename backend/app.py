@@ -5,7 +5,7 @@ import os
 from io import BytesIO
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from openai import OpenAI
@@ -27,6 +27,17 @@ def client() -> OpenAI:
     if not key:
         raise HTTPException(status_code=503, detail="OPENAI_API_KEY no está configurada en el servidor.")
     return OpenAI(api_key=key)
+
+
+def authorize(authorization: str | None = Header(default=None)) -> bool:
+    expected = os.getenv("RAVOX_ACCESS_TOKEN")
+    if not expected:
+        return True
+    supplied = authorization.removeprefix("Bearer ").strip() if authorization else ""
+    import hmac
+    if not hmac.compare_digest(supplied, expected):
+        raise HTTPException(status_code=401, detail="Token de acceso RAVOX inválido o ausente.")
+    return True
 
 class StoryRequest(BaseModel):
     premise: str = Field(min_length=10, max_length=2000)
@@ -52,11 +63,11 @@ def health():
     return {
         "status": "ok",
         "version": APP_VERSION,
-        "configured": bool(os.getenv("OPENAI_API_KEY")),
+        "configured": bool(os.getenv("OPENAI_API_KEY")),\n        "auth_required": bool(os.getenv("RAVOX_ACCESS_TOKEN")),
         "features": {"story": True, "image": True, "voice": True, "character_design": True, "scene_reference": True, "lip_sync": False, "auto_rig": False},
     }
 
-@app.post("/api/v1/storyboard")
+@app.post("/api/v1/storyboard", dependencies=[Depends(authorize)])
 def storyboard(body: StoryRequest):
     prompt = f"""Eres director de animación y guionista. Escribe una historia original para {body.parts} partes de {body.seconds_per_part} segundos cada una.
 Género: {body.genre}. Premisa: {body.premise}. Estilo visual: {body.style}. Idioma: {body.language}.
@@ -82,7 +93,7 @@ Crea entre 3 y 6 escenas por parte, duración total coherente, progresión dram�
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"No se pudo generar el guion: {str(exc)[:500]}")
 
-@app.post("/api/v1/images")
+@app.post("/api/v1/images", dependencies=[Depends(authorize)])
 def generate_image(body: ImageRequest):
     try:
         ai = client()
@@ -117,7 +128,7 @@ def generate_image(body: ImageRequest):
         raise HTTPException(status_code=502, detail=f"No se pudo generar la imagen: {str(exc)[:500]}")
 
 
-@app.post("/api/v1/characters")
+@app.post("/api/v1/characters", dependencies=[Depends(authorize)])
 def generate_character_sheet(body: ImageRequest):
     prompt = """Create a professional original 2D animation character reference sheet, not a poster.
 Show the same single character consistently in front, three-quarter, side and back views, plus a row of expressive face studies and a small set of hand/foot studies.
@@ -141,7 +152,7 @@ Character brief: """ + body.prompt
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"No se pudo generar la ficha del personaje: {str(exc)[:500]}")
 
-@app.post("/api/v1/voice")
+@app.post("/api/v1/voice", dependencies=[Depends(authorize)])
 def generate_voice(body: VoiceRequest):
     try:
         audio = client().audio.speech.create(
