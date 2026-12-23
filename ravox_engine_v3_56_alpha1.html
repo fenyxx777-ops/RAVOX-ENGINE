@@ -5949,7 +5949,7 @@ function drawSingleActor(ctx, entry, project, timeSec, isSelected) {
   // Nox's illustrated artwork replaces the old geometric default puppets.
   // Each instance remains a distinct actor in the timeline and can be moved/scaled/flipped.
   if (view.illustrationSkin === 'nox') {
-    const sw=NOX_DEFAULT_SPRITE.naturalWidth, sh=NOX_DEFAULT_SPRITE.naturalHeight, k=338/sh;
+    const sw=901, sh=1525, k=338/sh;
     const phase=view.phase||0;
     const perf=evaluateMotionDelta(view,timeSec,project.settings?.speed??1,project.settings?.secondaryMotion!==false);
     const bob=Math.sin(timeSec*1.7+phase)*.75+(perf.bob||0)*.18;
@@ -9306,11 +9306,26 @@ function toggleNoxFootLock(){
  noxRigMessage(a.noxFootLock?'Apoyo de pies en espacio de escenario activado.':'Apoyo de pies desactivado; locomoción IK procedural detenida.');
 }
 
-function openNoxRigLab(){const el=document.getElementById('noxRigLab');if(el){el.classList.add('open');el.setAttribute('aria-hidden','false');drawNoxRigGuide();}}
+function openNoxRigLab(){const el=document.getElementById('noxRigLab');if(el){el.classList.add('open');el.setAttribute('aria-hidden','false');drawNoxRigGuide();drawNoxPartsPreview();}}
 function closeNoxRigLab(){const el=document.getElementById('noxRigLab');if(el){el.classList.remove('open');el.setAttribute('aria-hidden','true');}stopNoxRigTest();}
 function resetNoxRigPose(){stopNoxRigTest();Object.keys(noxRigState).filter(k=>['head','armL','armR','legL','legR','tail'].includes(k)).forEach(k=>{noxRigState[k]=0;const input=document.getElementById('nox'+k[0].toUpperCase()+k.slice(1));if(input)input.value=0;});syncNoxRigControls();drawNoxRigGuide();}
 function syncNoxRigControls(){for(const k of ['head','armL','armR','legL','legR','tail']){const el=document.getElementById('nox'+k[0].toUpperCase()+k.slice(1));const out=document.getElementById('nox'+k[0].toUpperCase()+k.slice(1)+'Out');if(el){noxRigState[k]=Number(el.value);if(out)out.textContent=el.value+'°';}}}
-function drawNoxRigGuide(){const c=document.getElementById('noxRigCanvas');if(!c)return;const x=c.getContext('2d'),s=noxRigState;x.clearRect(0,0,c.width,c.height);x.save();x.translate(260,75);x.strokeStyle='#e6bd7a';x.lineWidth=9;x.lineCap='round';x.lineJoin='round';
+function drawNoxPartsPreview(){
+      const c=document.getElementById('noxPartsCanvas');if(!c)return;
+      const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.fillStyle='#101722';g.fillRect(0,0,c.width,c.height);
+      const part=(x,y,w,h,color,rot=0)=>{g.save();g.translate(x,y);g.rotate(rot);g.fillStyle=color;g.strokeStyle='#080b12';g.lineWidth=7;g.beginPath();g.roundRect(-w/2,-h/2,w,h,Math.min(w,h)*.34);g.fill();g.stroke();g.restore();};
+      g.save();g.translate(360,38);
+      part(0,72,125,125,'#e6dfd0');part(0,12,72,34,'#242936',-.15);
+      g.fillStyle='#24232a';g.beginPath();g.arc(-25,72,7,0,Math.PI*2);g.arc(25,72,7,0,Math.PI*2);g.fill();
+      part(0,205,180,160,'#272c39');part(0,118,90,34,'#b58a59');
+      part(-135,195,48,110,'#343846',-.42);part(-180,280,42,92,'#343846',-.25);part(-190,345,48,42,'#e6dfd0');
+      part(135,195,48,110,'#343846',.42);part(180,280,42,92,'#343846',.25);part(190,345,48,42,'#e6dfd0');
+      part(-52,340,58,115,'#343846',-.08);part(-52,425,48,100,'#292e3a',.03);part(-52,490,82,38,'#171a22');
+      part(52,340,58,115,'#343846',.08);part(52,425,48,100,'#292e3a',-.03);part(52,490,82,38,'#171a22');
+      part(-210,420,95,28,'#252936',-.18);g.fillStyle='#e7bd79';
+      [[-135,245],[-180,330],[135,245],[180,330],[-52,395],[-52,470],[52,395],[52,470]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,7,0,Math.PI*2);g.fill();});
+      g.restore();g.fillStyle='#b9c3d2';g.font='14px sans-serif';g.fillText('PIEZAS SEPARADAS · PIVOTES FK / IK',18,535);
+    }\nfunction drawNoxRigGuide(){const c=document.getElementById('noxRigCanvas');if(!c)return;const x=c.getContext('2d'),s=noxRigState;x.clearRect(0,0,c.width,c.height);x.save();x.translate(260,75);x.strokeStyle='#e6bd7a';x.lineWidth=9;x.lineCap='round';x.lineJoin='round';
  const rad=d=>d*Math.PI/180;const line=(a,b)=>{x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke();};
  // torso and hip anchors
  line([0,65],[0,190]);line([0,190],[-48,300]);line([0,190],[48,300]);
