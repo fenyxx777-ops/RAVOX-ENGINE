@@ -18,6 +18,10 @@ function getDoc(){try{return frame.contentDocument}catch(e){return null}}
 function dispatch(el){el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
 function populate(){
  const d=getDoc();if(!d||!d.getElementById('actorSel'))return false;
+ if(!d.getElementById('ravox-cinema-loader')){
+  const cleanup=d.createElement('style');cleanup.id='ravox-production-cleanup';cleanup.textContent='#openBonePanel,#rigbyPipelinePanel{display:none!important}';d.head.appendChild(cleanup);
+  const cinema=d.createElement('script');cinema.id='ravox-cinema-loader';cinema.src=new URL('ravox-inline-cinema.js',d.location.href).href;cinema.defer=true;d.head.appendChild(cinema);
+ }
  const w=d.defaultView;
  if(typeof w.toggleIllustratedDemo==='function')w.toggleIllustratedDemo(false);
  const demoButton=d.getElementById('illustratedDemoBtn');if(demoButton)demoButton.hidden=true;
