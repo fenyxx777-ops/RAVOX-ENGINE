@@ -87,7 +87,6 @@ Crea entre 3 y 6 escenas por parte, duración total coherente, progresión dram�
             model=os.getenv("RAVOX_TEXT_MODEL", "gpt-6.2-sol"),
             messages=[{"role": "user", "content": prompt}],
             response_format={"type": "json_object"},
-            temperature=0.85,
         )
         import json
         return json.loads(response.choices[0].message.content or "{}")
