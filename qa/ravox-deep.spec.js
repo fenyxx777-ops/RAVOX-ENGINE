@@ -151,3 +151,19 @@ test('RAVOX: short de terror se anima, permite buscar y exportar WebM', async ({
   await page.locator('#hsPause').click();
   expect(errors).toEqual([]);
 });
+
+
+test('RAVOX: página de producción abre el short animado sobre el motor', async ({ page }) => {
+  const errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
+  await page.goto('/ravox_horror_short.html');
+  await expect(page.locator('#engine')).toBeVisible();
+  await expect(page.locator('#ravoxHorrorBtn')).toBeVisible({timeout:10000});
+  await page.locator('#ravoxHorrorBtn').click();
+  await expect(page.locator('#ravoxHorrorPanel')).toHaveClass(/open/);
+  await page.locator('#hsTime').fill('53');
+  const frame=await page.evaluate(()=>({api:typeof window.RAVOX_HORROR_SHORT,time:window.RAVOX_HORROR_SHORT.getState().time,caption:document.getElementById('hsCaption').textContent,canvas:document.getElementById('ravoxHorrorCanvas').toDataURL().length}));
+  expect(frame.api).toBe('object');expect(frame.time).toBe(53);expect(frame.caption).toMatch(/mira detrás/i);expect(frame.canvas).toBeGreaterThan(1000);
+  await page.locator('#hsPlay').click();await page.waitForTimeout(500);
+  expect(await page.evaluate(()=>window.RAVOX_HORROR_SHORT.getState().time)).toBeGreaterThan(53);
+  await page.locator('#hsPause').click();expect(errors).toEqual([]);
+});
