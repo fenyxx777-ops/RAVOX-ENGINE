@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   browser-tests:
     runs-on: ubuntu-latest
@@ -12,6 +15,29 @@ jobs:
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
+
+      - name: Reparar handlers globales del taller de Nox
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const file = 'ravox_engine_v3_56_alpha1.html';
+          let html = fs.readFileSync(file, 'utf8');
+          const needle = "document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNoxRigLab();});\\n\\n})();";
+          const patch = "document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNoxRigLab();});\\n\\n// Expose handlers referenced by inline HTML onclick attributes.\\nObject.assign(window,{openNoxRigLab,closeNoxRigLab,activateNoxSkeleton,restoreNoxIllustration,createNoxWalkCycle,toggleNoxFootLock,resetNoxRigPose,playNoxRigTest,stopNoxRigTest});\\n\\n})();";
+          if (html.includes(needle)) {
+            html = html.replace(needle, patch);
+            fs.writeFileSync(file, html);
+            require('child_process').execSync('git config user.name "github-actions[bot]"');
+            require('child_process').execSync('git config user.email "41898282+github-actions[bot]@users.noreply.github.com"');
+            require('child_process').execSync('git add ' + file);
+            require('child_process').execSync('git commit -m "Fix Nox rig panel handlers"');
+            require('child_process').execSync('git push origin HEAD:' + process.env.GITHUB_REF_NAME, {stdio:'inherit'});
+          } else if (!html.includes('Object.assign(window,{openNoxRigLab,closeNoxRigLab')) {
+            throw new Error('No se encontró el punto de inserción para reparar los handlers de Nox.');
+          }
+          NODE
 
       - name: Configurar Node
         uses: actions/setup-node@v4
