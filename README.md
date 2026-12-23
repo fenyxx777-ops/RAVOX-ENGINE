@@ -1,0 +1,40 @@
+# RAVOX ENGINE
+
+RAVOX is a browser-based animation workspace for original illustrated stories, vertical shorts, character animation and AI-assisted pre-production.
+
+## Main entry points
+
+- `ravox_creator_studio.html`: Creator Studio and animation editor.
+- `ravox_production.html`: 9:16 scene preview and WebM capture.
+- `ravox_pipeline.html`: AI storyboard, image and voice generation workflow, asset library, project JSON/CSV export and local WebM animatic render.
+- `ravox_openbone_lab.html`: OpenBone skeletal-animation player/import laboratory.
+- `ravox_horror_short.html`: experimental horror short.
+- `ravox_engine_v3_56_alpha1.html`: legacy editor/runtime.
+
+## AI backend (optional)
+
+GitHub Pages cannot run Python services. The AI Pipeline page requires the separate FastAPI service in `backend/` for real AI storyboard, image and speech generation.
+
+See [backend/README.md](backend/README.md). Keep `OPENAI_API_KEY` only in the backend host's environment variables. Do not put provider secrets in frontend code, Pages settings, project JSON or commits.
+
+The backend currently supports:
+- structured story and storyboard generation;
+- generated still images;
+- text-to-speech MP3 generation.
+
+It does **not** yet provide automatic image segmentation, automatic skeletal rigging, phoneme/viseme timestamps, lip-sync or a fully automated multi-track character-animation render. The browser animatic renderer composes scene images with camera motion, captions and available voice tracks; it is not a substitute for a full character animation pipeline.
+
+## Deployment and verification
+
+GitHub Actions publishes the static front-end to Pages and runs Playwright browser tests. The Pages workflow explicitly packages the Creator Studio iframe dependencies and AI Pipeline page. The backend is deployed separately.
+
+Before claiming an end-to-end AI production is operational, verify:
+1. Pages deployment succeeds and all static pages load.
+2. Visual QA passes.
+3. The backend health endpoint reports configured.
+4. Real provider calls succeed for storyboard, image and voice.
+5. A generated project can be imported and its WebM animatic plays with audio.
+
+## License and upstream engines
+
+RAVOX-specific source and assets are maintained in this repository. Third-party runtimes such as OpenBone and Rigby2D retain their own licenses and notices; check upstream terms before redistribution or commercial use.
