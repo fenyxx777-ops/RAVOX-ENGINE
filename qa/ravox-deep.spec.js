@@ -225,3 +225,25 @@ test('OpenBone Lab: audio permanece disponible y el control de silencio usa la A
   expect(html).toContain('/examples/walker.obone');
   expect(html).toContain('clearTimeout(loadTimer)');
 });
+
+test('RAVOX AI Pipeline: estructura, conexión simulada y exportación de proyecto', async ({ page }) => {
+  await page.route('**/health', route => route.fulfill({json:{status:'ok',configured:true,features:{story:true,image:true,voice:true,auto_rig:false,lip_sync:false}}}));
+  await page.route('**/api/v1/storyboard', route => route.fulfill({json:{title:'La estación sin horario',logline:'Un tren llega con pasajeros imposibles.',continuity_bible:'El guardia lleva gabardina azul.',parts:[{title:'El último andén',hook:'El tren trae su rostro.',scenes:[{id:'s1',duration:15,narration:'El tren llegó a medianoche.',visual:'Andén vacío bajo la lluvia.',image_prompt:'Ilustración de un andén gótico bajo lluvia.',camera:'Plano general',sound:'Lluvia',transition:'Fundido'}]}]}}));
+  await page.route('**/api/v1/images', route => route.fulfill({json:{mime_type:'image/png',image_base64:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/2ioAAAAASUVORK5CYII=',revised_prompt:null}}));
+  await page.route('**/api/v1/voice', route => route.fulfill({json:{mime_type:'audio/mpeg',audio_base64:'SUQzAwAAAAAA',bytes:8}}));
+  await page.goto('/ravox_pipeline.html');
+  await expect(page.locator('#apiStatus')).toContainText('IA conectada');
+  await page.locator('#generateStory').click();
+  await expect(page.locator('#storyOutput')).toContainText('La estación sin horario');
+  await page.locator('[data-tab="art"]').click();
+  await expect(page.locator('.scene')).toHaveCount(1);
+  await page.locator('[data-image]').click();
+  await expect(page.locator('[data-preview] img')).toBeVisible();
+  await page.locator('[data-voice]').click();
+  await expect(page.locator('[data-preview] audio')).toBeVisible();
+  await page.locator('[data-tab="project"]').click();
+  const downloadPromise=page.waitForEvent('download');
+  await page.locator('#exportProject').click();
+  const download=await downloadPromise;
+  expect(download.suggestedFilename()).toBe('ravox-project.json');
+});
