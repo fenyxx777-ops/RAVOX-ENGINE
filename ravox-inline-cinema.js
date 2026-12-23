@@ -6,20 +6,20 @@ const box=$('box2d'),base=$('view2d'),toolbar=document.querySelector('.viewport-
 if(!box||!base||!toolbar)return;
 const style=document.createElement('style');
 style.textContent=`
-#ravoxCinemaCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:8;display:none;background:#08090a;border-radius:5px}
+#box2d{position:relative!important;overflow:hidden!important;background:#08090a!important}\n#view2d,#view2dBadge,#openBoneMount{display:none!important;visibility:hidden!important}\n#ravoxCinemaCanvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:999!important;display:none;background:#08090a;border-radius:5px;pointer-events:none}
 #ravoxCinemaCanvas.active{display:block}
 #ravoxCinemaPlay{border-color:#bd9258;background:#49351e;color:#fff2d7;font-weight:800}
 #ravoxCinemaStop{border-color:#6e5960;background:#281d22;color:#f4dce1}
 #ravoxCinemaBadge{position:absolute;z-index:9;left:12px;top:12px;display:none;padding:5px 9px;border:1px solid #d3b98b;border-radius:4px;background:#100e0ddd;color:#f4e6c9;font:700 10px system-ui;letter-spacing:.12em;pointer-events:none}
 #ravoxCinemaBadge.active{display:block}
-#view2d.ravoxCinemaHidden{visibility:hidden}
+body.ravox-cinema-only #view2d,body.ravox-cinema-only #view2dBadge,body.ravox-cinema-only #openBoneMount{display:none!important;visibility:hidden!important}\nbody.ravox-cinema-only #ravoxCinemaCanvas{display:block!important}
 `;
 document.head.appendChild(style);
 const canvas=document.createElement('canvas');canvas.id='ravoxCinemaCanvas';canvas.width=960;canvas.height=540;
-const badge=document.createElement('div');badge.id='ravoxCinemaBadge';badge.textContent='RAVOX ORIGINAL SHORT · NOX / EL FAROL QUE RESPIRA';
+const badge=document.createElement('div');badge.id='ravoxCinemaBadge';badge.textContent='RAVOX ORIGINAL SHORT · EL FAROL QUE RESPIRA';
 box.append(canvas,badge);
 const play=document.createElement('button');play.id='ravoxCinemaPlay';play.type='button';play.textContent='▶ Ver animación en pantalla';
-const stop=document.createElement('button');stop.id='ravoxCinemaStop';stop.type='button';stop.textContent='■ Volver a Nox';stop.disabled=true;
+const stop=document.createElement('button');stop.id='ravoxCinemaStop';stop.type='button';stop.textContent='';stop.hidden=true;
 const row=toolbar.querySelector('.row');
 if(row){row.append(play,stop)}else toolbar.append(play,stop);
 const c=canvas.getContext('2d');
@@ -119,8 +119,8 @@ function draw(t){
 }
 function frame(now){if(!S.playing)return;const dt=Math.min(.06,(now-S.last)/1000||0);S.last=now;S.t=Math.min(S.duration,S.t+dt);draw(S.t);if(S.t>=S.duration){pause();return}S.raf=requestAnimationFrame(frame)}
 function pause(){S.playing=false;cancelAnimationFrame(S.raf);play.disabled=false;play.textContent='↻ Repetir animación'}
-function start(){S.active=true;S.playing=true;S.t=0;S.last=performance.now();base.classList.add('ravoxCinemaHidden');canvas.classList.add('active');badge.classList.add('active');play.disabled=true;stop.disabled=false;draw(0);S.raf=requestAnimationFrame(frame)}
-function restore(){S.playing=false;S.active=false;cancelAnimationFrame(S.raf);canvas.classList.remove('active');badge.classList.remove('active');base.classList.remove('ravoxCinemaHidden');play.disabled=false;play.textContent='▶ Ver animación en pantalla';stop.disabled=true;S.t=0}
+function start(){S.active=true;S.playing=true;S.t=0;S.last=performance.now();document.body.classList.add('ravox-cinema-only');base.classList.add('ravoxCinemaHidden');canvas.classList.add('active');badge.classList.add('active');play.disabled=true;draw(0);S.raf=requestAnimationFrame(frame)}
+function restore(){S.playing=false;cancelAnimationFrame(S.raf);S.t=0;document.body.classList.add('ravox-cinema-only');base.classList.add('ravoxCinemaHidden');canvas.classList.add('active');badge.classList.add('active');draw(0);play.disabled=false;play.textContent='↻ Repetir animación'}
 play.addEventListener('click',()=>{if(S.active){S.t=0;S.playing=true;S.last=performance.now();play.disabled=true;S.raf=requestAnimationFrame(frame)}else start()});
 stop.addEventListener('click',restore);
 window.RAVOX_INLINE_CINEMA={play:start,stop:restore,getState:()=>({...S})};
