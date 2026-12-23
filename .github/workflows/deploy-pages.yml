@@ -27,6 +27,8 @@ jobs:
         run: |
           mkdir -p public
           cp index.html ravox_engine_v3_56_alpha1.html public/
+          cp ravox-rigby2d.js public/
+          test -s public/ravox-rigby2d.js
           test -s public/index.html
           test -s public/ravox_engine_v3_56_alpha1.html
       - name: Configurar GitHub Pages
