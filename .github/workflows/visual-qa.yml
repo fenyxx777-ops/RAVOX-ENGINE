@@ -89,6 +89,13 @@ jobs:
           mkdir -p .qa
           unzip -q ravox_visual_qa_github_bundle.zip -d .qa
 
+      - name: Sincronizar HTML reparado con el entorno real de Playwright
+        run: |
+          test -f .qa/ravox-visual-qa/ravox_engine_v3_56_alpha1.html
+          cp ravox_engine_v3_56_alpha1.html .qa/ravox-visual-qa/ravox_engine_v3_56_alpha1.html
+          echo "HTML servido por Playwright sincronizado con el archivo reparado del repositorio"
+          sha256sum ravox_engine_v3_56_alpha1.html .qa/ravox-visual-qa/ravox_engine_v3_56_alpha1.html
+
       - name: Añadir pruebas profundas de Nox
         run: |
           mkdir -p .qa/ravox-visual-qa/tests .qa/ravox-visual-qa/artifacts
