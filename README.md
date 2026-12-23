@@ -17,13 +17,13 @@ GitHub Pages cannot run Python services. The AI Pipeline page requires the separ
 
 See [backend/README.md](backend/README.md). Keep `OPENAI_API_KEY` only in the backend host's environment variables. Do not put provider secrets in frontend code, Pages settings, project JSON or commits.
 
-The backend defaults to the current GPT-6.2 Sol text model and GPT-Image-2.6 Sunburst image model; both can be overridden with server environment variables. The current Speech API TTS integration still uses the legacy `gpt-4o-mini-tts` endpoint and must be migrated to the Realtime API before its announced January 6, 2027 shutdown.
+The backend defaults to the current GPT-6.2 Sol text model and GPT-Image-2.6 Sunburst image model; both can be overridden with server environment variables. Narration now uses the Realtime API model `gpt-realtime-2.1-mini` and returns WAV PCM16 audio; this avoids the legacy Speech API model scheduled to shut down January 6, 2027.
 
 The backend currently supports:
 - structured story and storyboard generation;
 - original character reference sheets (front, three-quarter, side, back and expression studies);
 - generated scene illustrations, optionally edited against the character reference to improve identity consistency;
-- text-to-speech MP3 generation.
+- Realtime AI narration in WAV PCM16 mono/24 kHz.
 
 It does **not** yet provide automatic image segmentation, automatic skeletal rigging, phoneme/viseme timestamps, lip-sync or a fully automated multi-track character-animation render. The browser animatic renderer composes scene images with camera motion, captions and available voice tracks; it is not a substitute for a full character animation pipeline.
 
