@@ -63,8 +63,8 @@ footer{max-width:1440px;margin:auto;padding:0 18px 24px;color:#7f8998;font-size:
 <div class="card" id="tab-project" hidden>
 <h2>03 / PROYECTO Y ENTREGA</h2>
 <div class="grid2"><div><label>Nombre del proyecto</label><input id="projectName" value="RAVOX · Nuevo episodio"></div><div><label>Formato de salida</label><select id="aspect"><option value="9:16">Vertical 9:16 · Shorts/Reels</option><option value="16:9">Horizontal 16:9</option><option value="1:1">Cuadrado 1:1</option></select></div></div>
-<div class="row" style="margin-top:12px"><button class="primary" id="exportProject">↓ Exportar proyecto JSON</button><label class="button" for="importProject">Importar proyecto JSON</label><input id="importProject" type="file" accept="application/json" hidden><button class="secondary" id="exportManifest">Exportar lista de producción CSV</button></div>
-<div class="status" id="projectStatus" style="margin-top:12px">El paquete incluye guion, escenas, prompts, referencias y medios generados. Para editar keyframes y renderizar, abre Creator Studio.</div>
+<div class="row" style="margin-top:12px"><button class="primary" id="exportProject">↓ Exportar proyecto JSON</button><button class="primary" id="renderAnimatic">▶ Renderizar animatic WebM</button><label class="button" for="importProject">Importar proyecto JSON</label><input id="importProject" type="file" accept="application/json" hidden><button class="secondary" id="exportManifest">Exportar lista de producción CSV</button></div>
+<div class="status" id="projectStatus" style="margin-top:12px">El paquete incluye guion, escenas, prompts, referencias y medios generados. El render Animatic compone imágenes, movimiento de cámara, subtítulos y voz disponible en un vídeo WebM.</div><div class="status" id="renderStatus" style="margin-top:8px">Render local 720×1280 · 30 FPS · WebM (requiere MediaRecorder).</div>
 <div class="card" style="margin-top:14px;background:#101721"><h2>ESTADO REAL DE FUNCIONES</h2><div id="capabilities"></div></div>
 </div>
 </section></main>
@@ -94,7 +94,73 @@ function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;',
 $('exportProject').addEventListener('click',()=>{state.name=$('projectName').value;state.aspect=$('aspect').value;state.updatedAt=new Date().toISOString();download('ravox-project.json',JSON.stringify(state,null,2),'application/json');status('projectStatus','Proyecto JSON exportado. Incluye medios en base64; el tamaño puede ser grande.','good')});
 $('importProject').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.schema!=='ravox-project-v1')throw new Error('Versión de proyecto no compatible.');Object.assign(state,data);$('projectName').value=state.name||'';$('aspect').value=state.aspect||'9:16';if(state.story){renderStory();renderSceneArt();rehydrateSceneAssets()}renderAssets();status('projectStatus','Proyecto importado correctamente.','good')}catch(err){status('projectStatus','No se pudo importar: '+err.message,'bad')}finally{e.target.value=''}});
 function rehydrateSceneAssets(){document.querySelectorAll('.scene').forEach(card=>{const heading=card.querySelector('h3').textContent;const idx=[...document.querySelectorAll('.scene')].indexOf(card);const all=(state.story.parts||[]).flatMap(p=>p.scenes||[]),scene=all[idx];if(!scene)return;const preview=card.querySelector('[data-preview]');if(scene.image?.data_url){const img=document.createElement('img');img.src=scene.image.data_url;img.alt='Ilustración de escena';preview.replaceChildren(img)}if(scene.voice?.data_url){const audio=document.createElement('audio');audio.controls=true;audio.src=scene.voice.data_url;preview.appendChild(audio)}})}
-$('exportManifest').addEventListener('click',()=>{const rows=[['parte','escena','duracion','narracion','prompt_imagen','camara','sonido','imagen_generada','voz_generada']];(state.story?.parts||[]).forEach((p,pi)=>(p.scenes||[]).forEach((s,si)=>rows.push([pi+1,si+1,s.duration||'',s.narration||'',s.image_prompt||'',s.camera||'',s.sound||'',!!s.image,!!s.voice])));const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');download('ravox-production-manifest.csv','\ufeff'+csv,'text/csv;charset=utf-8')});
+
+async function renderAnimatic(){
+ const scenes=(state.story?.parts||[]).flatMap(p=>(p.scenes||[]).map(s=>({...s,partTitle:p.title||''})));
+ if(!scenes.length){status('renderStatus','Primero genera o importa un storyboard.','bad');return}
+ const btn=$('renderAnimatic');if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){status('renderStatus','Este navegador no admite MediaRecorder/captureStream.','bad');return}
+ btn.disabled=true;let audioCtx=null,stream=null,recorder=null,raf=0;
+ try{
+  const canvas=document.createElement('canvas');canvas.width=720;canvas.height=1280;const ctx=canvas.getContext('2d');
+  if(!ctx)throw new Error('No se pudo crear el canvas de render.');
+  const media=canvas.captureStream(30);stream=media;
+  const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'video/webm';
+  recorder=new MediaRecorder(media,{mimeType:mime,videoBitsPerSecond:6500000});const chunks=[];
+  recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};
+  const total=scenes.reduce((sum,s)=>sum+Math.max(2,Number(s.duration)||5),0);
+  const prepared=[];
+  for(const s of scenes){
+   let img=null;if(s.image?.data_url){img=new Image();img.src=s.image.data_url;await img.decode()}
+   prepared.push({scene:s,img,duration:Math.max(2,Number(s.duration)||5)});
+  }
+  const audioItems=prepared.filter(x=>x.scene.voice?.data_url);
+  if(audioItems.length){
+   audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+   const dest=audioCtx.createMediaStreamDestination();dest.stream.getAudioTracks().forEach(track=>media.addTrack(track));
+   await audioCtx.resume();
+   let offset=0;
+   for(const item of prepared){
+    if(item.scene.voice?.data_url){
+     const encoded=item.scene.voice.data_url.split(',')[1];const binary=atob(encoded);const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+     const buffer=await audioCtx.decodeAudioData(bytes.buffer.slice(0));
+     const source=audioCtx.createBufferSource();source.buffer=buffer;source.connect(dest);source.start(audioCtx.currentTime+offset);
+    }
+    offset+=item.duration;
+   }
+  }
+  const drawFrame=(time)=>{
+   let cursor=0,index=prepared.length-1,local=0;
+   for(let i=0;i<prepared.length;i++){if(time<cursor+prepared[i].duration){index=i;local=time-cursor;break}cursor+=prepared[i].duration}
+   const item=prepared[index],s=item.scene,p=local/item.duration,img=item.img;
+   ctx.fillStyle='#080b10';ctx.fillRect(0,0,720,1280);
+   if(img){
+    const iw=img.naturalWidth,ih=img.naturalHeight,cover=Math.max(720/iw,1280/ih),baseW=iw*cover,baseH=ih*cover;
+    const zoom=1.03+Math.min(.13,p*.13),w=baseW*zoom,h=baseH*zoom;
+    const panX=Math.sin(p*Math.PI)*Math.max(0,w-720)*.18,panY=p*Math.max(0,h-1280)*.12;
+    ctx.drawImage(img,(720-w)/2-panX,(1280-h)/2-panY,w,h);
+   }else{
+    const grad=ctx.createLinearGradient(0,0,720,1280);grad.addColorStop(0,'#202a35');grad.addColorStop(1,'#090c12');ctx.fillStyle=grad;ctx.fillRect(0,0,720,1280);
+    ctx.fillStyle='#d8b77d';ctx.font='bold 30px Georgia';ctx.textAlign='center';ctx.fillText('RAVOX · '+(index+1),360,570);
+    ctx.fillStyle='#f4eee3';ctx.font='26px Georgia';wrapText(ctx,s.visual||s.narration||'Escena en desarrollo',360,650,580,40,4);
+   }
+   const fade=Math.min(1,local/.45,(item.duration-local)/.4);ctx.fillStyle='rgba(0,0,0,'+(.38+(1-fade)*.62)+')';ctx.fillRect(0,0,720,1280);
+   const caption=s.narration||s.visual||'';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 31px Georgia';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.fillStyle='#fff6e7';wrapText(ctx,caption,360,1040,610,42,3,true);
+   ctx.font='bold 17px system-ui';ctx.fillStyle='#d7bd8c';ctx.fillText((state.name||'RAVOX ORIGINAL').toUpperCase().slice(0,52),360,85);
+   ctx.fillStyle='rgba(255,255,255,.65)';ctx.font='15px system-ui';ctx.fillText('ESCENA '+(index+1)+' / '+prepared.length,360,1210);
+   const vignette=ctx.createRadialGradient(360,640,360,360,640,900);vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(0,0,0,.58)');ctx.fillStyle=vignette;ctx.fillRect(0,0,720,1280);
+  };
+  function wrapText(ctx,text,x,y,maxWidth,lineHeight,maxLines,stroke=false){const words=String(text).split(/\s+/),lines=[];let line='';for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word}else line=test}if(line)lines.push(line);const chosen=lines.slice(0,maxLines);const start=y-(chosen.length-1)*lineHeight/2;chosen.forEach((v,i)=>{if(stroke)ctx.strokeText(v,x,start+i*lineHeight);ctx.fillText(v,x,start+i*lineHeight)})}
+  status('renderStatus','Preparando render: '+total.toFixed(1)+' s · '+prepared.length+' escenas · '+audioItems.length+' pistas de voz.','good');
+  drawFrame(0);recorder.start(250);const start=performance.now();
+  await new Promise((resolve,reject)=>{const tick=now=>{const elapsed=(now-start)/1000;drawFrame(Math.min(total,elapsed));status('renderStatus','Renderizando '+Math.min(100,elapsed/total*100).toFixed(0)+'% · '+elapsed.toFixed(1)+' / '+total.toFixed(1)+' s');if(elapsed<total)raf=requestAnimationFrame(tick);else{recorder.stop();recorder.onstop=resolve}};raf=requestAnimationFrame(tick)});
+  if(!chunks.length)throw new Error('El navegador no produjo datos de vídeo.');
+  const blob=new Blob(chunks,{type:'video/webm'});if(blob.size<5000)throw new Error('El archivo resultante está vacío o incompleto.');
+  download('RAVOX-animatic.webm',blob,'video/webm');status('renderStatus','Animatic exportado · '+(blob.size/1048576).toFixed(2)+' MB · '+prepared.length+' escenas · WebM 720×1280.','good');
+ }catch(e){status('renderStatus','Error de render: '+e.message,'bad')}
+ finally{cancelAnimationFrame(raf);if(recorder&&recorder.state!=='inactive'){try{recorder.stop()}catch(_){}}if(stream)stream.getTracks().forEach(t=>t.stop());if(audioCtx)await audioCtx.close().catch(()=>{});btn.disabled=false}
+}
+$('renderAnimatic').addEventListener('click',renderAnimatic);
+\n$('exportManifest').addEventListener('click',()=>{const rows=[['parte','escena','duracion','narracion','prompt_imagen','camara','sonido','imagen_generada','voz_generada']];(state.story?.parts||[]).forEach((p,pi)=>(p.scenes||[]).forEach((s,si)=>rows.push([pi+1,si+1,s.duration||'',s.narration||'',s.image_prompt||'',s.camera||'',s.sound||'',!!s.image,!!s.voice])));const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');download('ravox-production-manifest.csv','\ufeff'+csv,'text/csv;charset=utf-8')});
 $('clearStory').addEventListener('click',()=>{state.story=null;$('storyOutput').replaceChildren();$('sceneArtList').innerHTML='<div class="hint">Primero genera o importa un guion desde Historia.</div>';status('storyStatus','Storyboard eliminado.')});
 function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 renderCapabilities(null);checkApi();
