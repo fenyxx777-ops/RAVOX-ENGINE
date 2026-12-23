@@ -307,7 +307,7 @@ test('RAVOX Production Studio: exporta un WebM reproducible', async ({ page }) =
   const downloadPromise=page.waitForEvent('download',{timeout:35000});
   await page.locator('#record').click();
   const download=await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/RAVOX-el-farol-que-respira\\.webm/);
+  expect(download.suggestedFilename()).toBe('RAVOX-el-farol-que-respira.webm');
   const file=await download.path();
   const fs=require('node:fs');
   expect(fs.statSync(file).size).toBeGreaterThan(10000);
