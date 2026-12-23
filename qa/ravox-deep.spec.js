@@ -216,3 +216,12 @@ test('RAVOX Creator Studio: el punto de entrada abre el motor de producción uni
   expect(await page.locator('iframe').count()).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test('OpenBone Lab: audio permanece disponible y el control de silencio usa la API real', async () => {
+  const html = fs.readFileSync('ravox_openbone_lab.html', 'utf8');
+  expect(html).toContain('autoplay="false" muted');
+  expect(html).not.toContain('audio="off"');
+  expect(html).toContain('player.setMuted(muted)');
+  expect(html).toContain('/examples/walker.obone');
+  expect(html).toContain('clearTimeout(loadTimer)');
+});
