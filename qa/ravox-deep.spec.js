@@ -255,23 +255,24 @@ test('RAVOX Creator: animación de prueba genera fotogramas y reproduce', async 
 });
 
 
-test('RAVOX Cinema: la animación se reproduce dentro del viewport de Nox sin panel externo', async ({ page }) => {
+test('RAVOX Cinema: sustituye Nox y el escenario predeterminado automáticamente en el viewport', async ({ page }) => {
   const errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
   await page.goto('/ravox_creator_studio.html');
   const engine=page.frameLocator('#ravoxEngine');
   await expect(engine.locator('#ravoxCinemaPlay')).toBeVisible({timeout:15000});
-  const before=await engine.locator('body').evaluate(()=>({api:typeof window.RAVOX_INLINE_CINEMA,canvas:!!document.querySelector('#ravoxCinemaCanvas'),nox:window.__RAVOX__.getState().project.actors[window.__RAVOX__.getState().ui.selected]?.name}));
-  expect(before.api).toBe('object');expect(before.canvas).toBe(true);expect(before.nox).toMatch(/nox/i);
-  await engine.locator('#ravoxCinemaPlay').click();
   await expect(engine.locator('#ravoxCinemaCanvas')).toHaveClass(/active/);
-  await expect(engine.locator('#view2d')).toHaveClass(/ravoxCinemaHidden/);
+  await expect(engine.locator('body')).toHaveClass(/ravox-cinema-only/);
   const initial=await engine.locator('#ravoxCinemaCanvas').evaluate(el=>el.toDataURL());
   await page.waitForTimeout(700);
   const later=await engine.locator('#ravoxCinemaCanvas').evaluate(el=>el.toDataURL());
   expect(later).not.toBe(initial);
-  expect(await engine.locator('#ravoxHorrorPanel').count()).toBe(0);
-  await engine.locator('#ravoxCinemaStop').click();
-  await expect(engine.locator('#ravoxCinemaCanvas')).not.toHaveClass(/active/);
-  await expect(engine.locator('#view2d')).not.toHaveClass(/ravoxCinemaHidden/);
+  const state=await engine.locator('body').evaluate(()=>({
+    noxCanvas:getComputedStyle(document.querySelector('#view2d')).display,
+    oldBadge:getComputedStyle(document.querySelector('#view2dBadge')).display,
+    customCanvas:getComputedStyle(document.querySelector('#ravoxCinemaCanvas')).display,
+    api:typeof window.RAVOX_INLINE_CINEMA
+  }));
+  expect(state.noxCanvas).toBe('none');expect(state.oldBadge).toBe('none');
+  expect(state.customCanvas).not.toBe('none');expect(state.api).toBe('object');
   expect(errors).toEqual([]);
 });
