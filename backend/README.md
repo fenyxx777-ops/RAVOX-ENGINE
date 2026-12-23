@@ -1,0 +1,39 @@
+# RAVOX AI Production API
+
+Backend opcional para generación real de guion, ilustraciones y voz. GitHub Pages solo aloja archivos estáticos; este servicio debe desplegarse aparte (Docker, Render, Railway, Fly.io u otro host compatible).
+
+## Inicio local
+
+1. Copia `.env.example` a `.env` y coloca la clave del proveedor en el servidor, nunca en HTML/JavaScript.
+2. Instala Python 3.12+ y ejecuta:
+
+```bash
+cd backend
+python -m venv .venv
+# Windows: .venv\\Scripts\\activate
+# macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app:app --reload --host 127.0.0.1 --port 8000
+```
+
+3. Abre `http://127.0.0.1:8000/health`. En RAVOX Pipeline configura la URL base del servicio, por ejemplo `http://127.0.0.1:8000`.
+
+## Docker
+
+```bash
+docker build -t ravox-ai-api backend
+docker run --env-file backend/.env -p 8000:8000 ravox-ai-api
+```
+
+## Endpoints
+
+- `GET /health`: disponibilidad y capacidades configuradas.
+- `POST /api/v1/storyboard`: guion estructurado en JSON.
+- `POST /api/v1/images`: imagen PNG base64.
+- `POST /api/v1/voice`: voz MP3 base64.
+
+La clave API se lee exclusivamente desde variables de entorno del backend. No la pongas en GitHub Pages, archivos del proyecto ni en el navegador. Configura CORS con el origen exacto de Pages. Los endpoints de voz e imagen consumen créditos del proveedor.
+
+## Límites declarados
+
+Esta versión NO incluye todavía auto-rigging de imágenes, segmentación semántica por capas, alineación fonema-visema ni lip-sync automático. La respuesta de voz no incluye timestamps. El proyecto exportado guarda prompts y referencias de assets; el usuario debe guardar los archivos generados. No se simula ninguna de esas funciones.
