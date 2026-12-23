@@ -47,6 +47,7 @@ jobs:
           cp ravox_production.html .qa/ravox-visual-qa/ravox_production.html
           cp ravox-production.js .qa/ravox-visual-qa/ravox-production.js
           cp ravox-character-studio.js .qa/ravox-visual-qa/ravox-character-studio.js
+          cp ravox_pipeline.html .qa/ravox-visual-qa/ravox_pipeline.html
           test -s .qa/ravox-visual-qa/ravox-rigby2d.js
           test -s .qa/ravox-visual-qa/ravox-horror-short.js
           test -s .qa/ravox-visual-qa/ravox_horror_short.html
@@ -56,6 +57,7 @@ jobs:
           test -s .qa/ravox-visual-qa/ravox_production.html
           test -s .qa/ravox-visual-qa/ravox-production.js
           test -s .qa/ravox-visual-qa/ravox-character-studio.js
+          test -s .qa/ravox-visual-qa/ravox_pipeline.html
 
       - name: Diagnosticar sintaxis JavaScript del HTML principal
         run: |
@@ -76,6 +78,15 @@ jobs:
           console.log('Sintaxis inline del motor verificada.');
           NODE
           node --check ravox-production.js
+          node <<'NODE'
+          const fs = require('fs'); const vm = require('vm');
+          const html = fs.readFileSync('ravox_pipeline.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script\\s*>/gi)];
+          if (!scripts.length) throw new Error('No se encontró el runtime inline del pipeline');
+          scripts.forEach((m, i) => new vm.Script(m[1], { filename: 'ravox-pipeline-' + i + '.js' }));
+          console.log('Sintaxis JavaScript del pipeline verificada.');
+          NODE
+          python -m py_compile backend/app.py
 
       - name: Añadir pruebas profundas
         run: |
