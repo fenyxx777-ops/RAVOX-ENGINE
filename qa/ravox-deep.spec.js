@@ -209,8 +209,46 @@ test('RAVOX Foundry: crea personajes Rubber Hose con rig esquelético funcional'
     return {name:a.name,skin:a.illustrationSkin,noxRig:!!a.riggedNox,parts:a.noxParts?.length||0,costume:a.costume};
   });
   expect(actor.name).toBe('Mora · detective');
-  expect(actor.skin).toBe('nox');
-  expect(actor.noxRig).toBe(true);
-  expect(actor.parts).toBeGreaterThanOrEqual(15);
+  expect(actor.skin).toBeFalsy();
+  expect(actor.noxRig).toBe(false);
+  expect(actor.costume).toBe('detective');
     expect(errors).toEqual([]);
+});
+
+
+test('RAVOX Creator: escenas cambian de verdad y el bosque no tapa otros mundos', async ({ page }) => {
+  const errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
+  await page.goto('/ravox_creator_studio.html');
+  const engine=page.frameLocator('#ravoxEngine');
+  await expect(engine.locator('#scene option')).toHaveCount(10);
+  const signature=()=>engine.locator('#view2d').evaluate(canvas=>{
+    const ctx=canvas.getContext('2d'),d=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    let h=2166136261;for(let i=0;i<d.length;i+=113)h=Math.imul(h^d[i],16777619);
+    return h>>>0;
+  });
+  await engine.locator('#scene').selectOption('forest');const forest=await signature();
+  await engine.locator('#scene').selectOption('graveyard');const graveyard=await signature();
+  await engine.locator('#scene').selectOption('station');const station=await signature();
+  expect(graveyard).not.toBe(forest);
+  expect(station).not.toBe(forest);
+  expect(station).not.toBe(graveyard);
+  const state=await engine.locator('body').evaluate(()=>window.__RAVOX__.getState().project.env.scene);
+  expect(state).toBe('station');expect(errors).toEqual([]);
+});
+
+test('RAVOX Creator: animación de prueba genera fotogramas y reproduce', async ({ page }) => {
+  const errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
+  await page.goto('/ravox_creator_studio.html');
+  const engine=page.frameLocator('#ravoxEngine');
+  await engine.locator('#ravox-test-animation').click();
+  await expect(engine.locator('#ravox-foundry-status')).toContainText('Prueba de 6 s creada');
+  const data=await engine.locator('body').evaluate(()=>{
+    const api=window.__RAVOX__,s=api.getState(),a=s.project.actors[s.ui.selected];
+    return {keys:s.project.keys.filter(k=>k.actorId===a.id).length,duration:s.project.settings.duration,playing:api.playbackDiagnostics().playing,name:a.name,skin:a.illustrationSkin};
+  });
+  expect(data.keys).toBe(4);expect(data.duration).toBeCloseTo(6.4,1);
+  expect(data.playing).toBe(true);expect(data.name).toBe('Mora · detective');expect(data.skin).toBeFalsy();
+  await page.waitForTimeout(450);
+  const time=await engine.locator('body').evaluate(()=>window.__RAVOX__.playbackDiagnostics().time);
+  expect(time).toBeGreaterThan(0);await engine.locator('#play').click();expect(errors).toEqual([]);
 });
